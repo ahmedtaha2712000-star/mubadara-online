@@ -3285,7 +3285,7 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 #clientWalletBalance .wallet-date-filter-note{margin:7px 2px 0;color:#5e6e7c;font-size:11px;line-height:1.5}
 #clientWalletBalance .wallet-balance-count{margin:10px 0;padding:9px 12px;border:1px solid #d8e5e1;border-radius:8px;background:#f2faf7;color:#174c3d;font-weight:700}
 #clientWalletBalance .wallet-balance-table-wrap{overflow:auto;max-width:100%}
-#clientWalletBalance .wallet-balance-table{min-width:1530px}
+#clientWalletBalance .wallet-balance-table{min-width:1530px} #clientWalletBalance .wallet-balance-table th:nth-child(4),#clientWalletBalance .wallet-balance-table td:nth-child(4){display:none!important}
 #clientWalletBalance .wallet-advance-cell{background:#f1faf6;color:#087957;font-weight:900}
 #clientWalletBalance .wallet-client-profile-link{color:#1166a5;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #clientWalletBalance .wallet-client-profile-link:hover{color:#084d7d}
@@ -3306,13 +3306,28 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 #walletBalanceReportLayer .wallet-report-title{text-align:center;font-size:17px;font-weight:900;margin:0 0 8px}
 #walletBalanceReportLayer .wallet-report-meta{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin:0 0 8px;font-size:9px;font-weight:700}
 #walletBalanceReportLayer .wallet-report-meta span{white-space:nowrap}
-#walletBalanceReportLayer table{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;font-size:7.2px}
-#walletBalanceReportLayer thead{display:table-header-group}
-#walletBalanceReportLayer th,#walletBalanceReportLayer td{border:1px solid #222;text-align:center;vertical-align:middle;padding:3px 2px;overflow-wrap:anywhere;word-break:normal;line-height:1.25}
-#walletBalanceReportLayer th{background:#e5e7eb!important;font-size:7.4px;font-weight:900}
-#walletBalanceReportLayer td{font-size:7px;font-weight:700}
-#walletBalanceReportLayer tr{break-inside:avoid;page-break-inside:avoid}
-@media print{body.wallet-balance-report-printing>*:not(#walletBalanceReportLayer){display:none!important;visibility:hidden!important}body.wallet-balance-report-printing #walletBalanceReportLayer{display:block!important;visibility:visible!important;position:static!important;width:100%!important;padding:0!important}body.wallet-balance-report-printing #walletBalanceReportLayer *{visibility:visible!important}body.wallet-balance-report-printing #walletBalanceReportLayer table{min-width:0!important;max-width:100%!important}body.wallet-balance-report-printing #walletBalanceReportLayer th,body.wallet-balance-report-printing #walletBalanceReportLayer td{font-size:7px!important}}
+#walletBalanceReportLayer .wallet-report-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;font-size:9.5px}
+#walletBalanceReportLayer .wallet-report-table thead{display:table-header-group}
+#walletBalanceReportLayer .wallet-report-table th,#walletBalanceReportLayer .wallet-report-table td{border:1px solid #222;text-align:center;vertical-align:middle;padding:3px 2px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;overflow:hidden;line-height:1.25}
+#walletBalanceReportLayer .wallet-report-table th{background:#e5e7eb!important;font-size:9.2px;font-weight:900}
+#walletBalanceReportLayer .wallet-report-table td{font-size:9.5px;font-weight:700}
+#walletBalanceReportLayer .wallet-report-table td:nth-child(1),#walletBalanceReportLayer .wallet-report-table td:nth-child(4),#walletBalanceReportLayer .wallet-report-table td:nth-child(6),#walletBalanceReportLayer .wallet-report-table td:nth-child(7),#walletBalanceReportLayer .wallet-report-table td:nth-child(9),#walletBalanceReportLayer .wallet-report-table td:nth-child(10),#walletBalanceReportLayer .wallet-report-table td:nth-child(12),#walletBalanceReportLayer .wallet-report-table td:nth-child(13){font-size:11.2px;font-weight:800;font-variant-numeric:tabular-nums}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(1),#walletBalanceReportLayer .wallet-report-table td:nth-child(1){width:3%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(2),#walletBalanceReportLayer .wallet-report-table td:nth-child(2){width:8%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(3),#walletBalanceReportLayer .wallet-report-table td:nth-child(3){width:11%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(4),#walletBalanceReportLayer .wallet-report-table td:nth-child(4){width:7%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(5),#walletBalanceReportLayer .wallet-report-table td:nth-child(5){width:7%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(6),#walletBalanceReportLayer .wallet-report-table td:nth-child(6){width:5%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(7),#walletBalanceReportLayer .wallet-report-table td:nth-child(7){width:7%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(8),#walletBalanceReportLayer .wallet-report-table td:nth-child(8){width:7%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(9),#walletBalanceReportLayer .wallet-report-table td:nth-child(9){width:6%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(10),#walletBalanceReportLayer .wallet-report-table td:nth-child(10){width:7%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(11),#walletBalanceReportLayer .wallet-report-table td:nth-child(11){width:8%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(12),#walletBalanceReportLayer .wallet-report-table td:nth-child(12){width:6%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(13),#walletBalanceReportLayer .wallet-report-table td:nth-child(13){width:8%}
+#walletBalanceReportLayer .wallet-report-table th:nth-child(14),#walletBalanceReportLayer .wallet-report-table td:nth-child(14){width:10%}
+#walletBalanceReportLayer .wallet-report-table tr{break-inside:avoid;page-break-inside:avoid}
+@media print{body.wallet-balance-report-printing>*:not(#walletBalanceReportLayer){display:none!important;visibility:hidden!important}body.wallet-balance-report-printing #walletBalanceReportLayer{display:block!important;visibility:visible!important;position:static!important;width:100%!important;padding:0!important}body.wallet-balance-report-printing #walletBalanceReportLayer *{visibility:visible!important}body.wallet-balance-report-printing #walletBalanceReportLayer table{min-width:0!important;max-width:100%!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table th{font-size:9.2px!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td{font-size:9.5px!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(1),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(4),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(6),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(7),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(9),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(10),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(12),body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td:nth-child(13){font-size:11.2px!important;font-weight:800!important}}
 @media print{@page{size:A4 landscape;margin:6mm}}
 @media(max-width:760px){#clientWalletBalance .wallet-screen-header{display:flex;flex-direction:column;align-items:stretch}#clientWalletBalance .wallet-export-toolbar{justify-content:flex-start;gap:5px}#clientWalletBalance .wallet-export-toolbar button{flex:1 1 calc(50% - 5px);padding:7px 5px;font-size:11px}}
 </style>
@@ -6051,13 +6066,13 @@ function buildWalletBalanceReportLayer(){
  const layer=document.createElement("div");layer.id="walletBalanceReportLayer";layer.dir="rtl";layer.style.display="none";
  const title=document.createElement("h1");title.className="wallet-report-title";title.textContent="تقرير رصيد محفظة العميل";
  const meta=document.createElement("div");meta.className="wallet-report-meta";meta.append(...walletReportFilterSummary().map(([label,text])=>{const span=document.createElement("span");span.textContent=`${label}: ${text}`;return span}));
- const table=source.cloneNode(true);table.removeAttribute("id");table.querySelectorAll(".wallet-client-profile-link").forEach(link=>link.replaceWith(document.createTextNode(link.textContent.trim())));
+ const table=source.cloneNode(true);table.removeAttribute("id");table.classList.add("wallet-report-table");table.querySelectorAll("tr").forEach(row=>row.cells[3]?.remove());table.querySelectorAll(".wallet-client-profile-link").forEach(link=>link.replaceWith(document.createTextNode(link.textContent.trim())));
  layer.append(title,meta,table);return layer;
 }
 function printWalletBalanceReport(event){event?.preventDefault?.();const layer=buildWalletBalanceReportLayer();if(!layer)return false;document.getElementById("walletBalanceReportLayer")?.remove();document.body.appendChild(layer);document.body.classList.add("wallet-balance-report-printing");let cleaned=false;const cleanup=()=>{if(cleaned)return;cleaned=true;document.body.classList.remove("wallet-balance-report-printing");layer.remove();window.removeEventListener("afterprint",cleanup)};window.addEventListener("afterprint",cleanup,{once:true});requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{try{window.print()}catch(error){cleanup();alert("تعذرت طباعة تقرير رصيد محفظة العميل.")}},150)));setTimeout(cleanup,60000);return false}
 async function downloadWalletBalancePDF(event){event?.preventDefault?.();const layer=buildWalletBalanceReportLayer();if(!layer)return false;await downloadReportLayerPDF(layer,walletBalanceReportFilename("pdf"),"wallet-balance-pdf");return false}
 function walletExcelValue(value,index){const text=String(value??"").trim();if(![0,4,6,7,9,10,12,13].includes(index))return text;const normalized=text.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٬,\s]/g,"").replace(/٫/g,".").replace(/[^0-9.\-]/g,"");if(!normalized)return text;const n=Number(normalized);return Number.isFinite(n)?n:text}
-function exportWalletBalanceExcel(event){event?.preventDefault?.();const rows=walletReportRows();if(!rows.length){alert("لا توجد نتائج ظاهرة لتصديرها.");return false}if(typeof XLSX==="undefined"||!XLSX.utils){alert("مكتبة Excel غير متاحة.");return false}try{const table=document.querySelector("#clientWalletBalance .wallet-balance-table"),headers=[...table.tHead.rows[0].cells].map(cell=>cell.innerText.trim()),data=rows.map(row=>[...row.cells].map((cell,index)=>walletExcelValue(cell.innerText,index))),summary=walletReportFilterSummary(),sheetRows=[["تقرير رصيد محفظة العميل"],...summary.map(([key,value])=>[key,value]),["عدد النتائج",rows.length],[],headers,...data],ws=XLSX.utils.aoa_to_sheet(sheetRows);ws["!rtl"]=true;ws["!cols"]=headers.map((_,index)=>({wch:[4,20,25,17,13,15,10,13,15,15,19,17,17,22,20][index]||16}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"رصيد المحفظة");XLSX.writeFile(wb,walletBalanceReportFilename("xlsx"))}catch(error){console.error("Wallet balance Excel export:",error);alert("تعذر إنشاء ملف Excel.")}return false}
+function exportWalletBalanceExcel(event){event?.preventDefault?.();const rows=walletReportRows();if(!rows.length){alert("لا توجد نتائج ظاهرة لتصديرها.");return false}if(typeof XLSX==="undefined"||!XLSX.utils){alert("مكتبة Excel غير متاحة.");return false}try{const table=document.querySelector("#clientWalletBalance .wallet-balance-table"),headers=[...table.tHead.rows[0].cells].filter((_,index)=>index!==3).map(cell=>cell.innerText.trim()),data=rows.map(row=>[...row.cells].map((cell,index)=>walletExcelValue(cell.innerText,index)).filter((_,index)=>index!==3)),summary=walletReportFilterSummary(),sheetRows=[["تقرير رصيد محفظة العميل"],...summary.map(([key,value])=>[key,value]),["عدد النتائج",rows.length],[],headers,...data],ws=XLSX.utils.aoa_to_sheet(sheetRows);ws["!rtl"]=true;ws["!cols"]=headers.map((_,index)=>({wch:[4,20,25,13,15,10,13,15,15,19,17,17,22,20][index]||16}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"رصيد المحفظة");XLSX.writeFile(wb,walletBalanceReportFilename("xlsx"))}catch(error){console.error("Wallet balance Excel export:",error);alert("تعذر إنشاء ملف Excel.")}return false}
 async function shareWalletBalanceWhatsApp(event){event?.preventDefault?.();const rows=walletReportRows();if(!rows.length){alert("لا توجد نتائج ظاهرة لمشاركتها.");return false}const layer=buildWalletBalanceReportLayer();if(!layer)return false;const filename=walletBalanceReportFilename("pdf");try{const blob=await downloadReportLayerPDF(layer,filename,"wallet-balance-pdf",true);if(!(blob instanceof Blob)||blob.size<100){alert("تعذر تجهيز ملف PDF للمشاركة.");return false}showCollectionPdfActionDialog(blob,filename,"رصيد محفظة العميل")}catch(error){console.error("Wallet report PDF share:",error);alert("تعذر تجهيز ملف PDF للمشاركة.")}return false}
 const walletDebouncedRender=debounce(renderClientWalletBalance,180);
 ["walletClient","walletOfficer"].forEach(id=>document.getElementById(id)?.addEventListener("input",walletDebouncedRender));
@@ -8124,6 +8139,7 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
   const holder=document.createElement("div");
   const isRiskPDF=className==="printing-risk-report";
   const isCollectionDifferencesPDF=className==="collection-differences-pdf";
+  const isWalletPDF=className==="wallet-balance-pdf";
   const isDuePDF=className==="printing-due-pdf";
   const isWidePDF=isRiskPDF||isDuePDF;
   if(isWidePDF)applyArrearsPrintFormat(layer);
@@ -8157,6 +8173,14 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
       // أرقام الضامن الأول والثاني والثالث: خط واضح ورقم متصل لا يعبر إلى الخلية التالية.
       phone.style.setProperty("font-size","0.72em","important");phone.style.setProperty("font-family","Arial,Tahoma,sans-serif","important");phone.style.setProperty("font-weight","400","important");phone.style.setProperty("font-variant-numeric","tabular-nums","important");phone.style.setProperty("white-space","nowrap","important");phone.style.setProperty("word-break","keep-all","important");phone.style.setProperty("overflow-wrap","normal","important");phone.style.setProperty("direction","ltr","important");phone.style.setProperty("unicode-bidi","plaintext","important");phone.style.setProperty("display","inline-block","important");
     });})});
+  if(isWalletPDF){
+    layer.querySelectorAll(".wallet-report-table th,.wallet-report-table td").forEach(cell=>{
+      const index=cell.cellIndex,numeric=[0,3,5,6,8,9,11,12].includes(index);
+      cell.style.setProperty("overflow-wrap","normal","important");cell.style.setProperty("word-break","normal","important");cell.style.setProperty("white-space","normal","important");cell.style.setProperty("hyphens","none","important");cell.style.setProperty("overflow","hidden","important");
+      cell.style.setProperty("font-size",cell.tagName==="TH"?"9.2px":numeric?"11.2px":"9.5px","important");
+      if(numeric)cell.style.setProperty("font-weight","800","important");
+    });
+  }
   if(isWidePDF)applyArrearsPrintFormat(layer);
   if(isDuePDF){
     layer.querySelectorAll(".risk-print-table").forEach(table=>{
