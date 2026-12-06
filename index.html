@@ -5971,9 +5971,10 @@ function renderClientWalletBalance(){
   if(province&&norm(rowProvince)!==province)return;if(branch&&norm(rowBranch)!==branch)return;
   selected.push({group,row:firstOutstanding,advance,clientName,officerName});
  });
+ window.walletProfileGroups=selected.map(item=>item.group);
  const arrearsByClient=new Map(),today=new Date();today.setHours(23,59,59,999);
  visibleGroups().forEach(group=>uniqueProfileInstallments(group.items||[group.r]).forEach(row=>{const name=norm(get(row,"client")||get(group.r,"client"));const due=parseExcelDate(riskDueDateValue(row));if(name&&due&&due<=today&&rowInstallmentRemainingForCount(row)>0)arrearsByClient.set(name,(arrearsByClient.get(name)||0)+rowInstallmentRemainingForCount(row))}));
- body.innerHTML=selected.map((item,index)=>{const {group,row,advance,clientName,officerName}=item;const phone=clientPhones(row)||clientPhones(group.r)||get(row,"phone")||get(group.r,"phone")||"—";const due=collectionDisplayDate(riskDueDateValue(row));const paymentDate=collectionDisplayDate(rowPaymentDate(row))||"—";const remaining=rowInstallmentRemainingForCount(row);const advanceDateRaw=getAny(row,["تاريخ الدفعة المقدمة","تاريخ دفع الدفعة المقدمة","تاريخ الدفعه المقدمه","تاريخ الدفعة المدفوعة مقدمًا"]);const advanceDate=advanceDateRaw?collectionDisplayDate(advanceDateRaw):"—";const late=collectionOverdueInstallmentCount(group);const arrears=arrearsByClient.get(norm(clientName))||0;const product=get(row,"product")||get(group.r,"product")||"—";return `<tr><td>${index+1}</td><td>${esc(officerName||"—")}</td><td><b>${esc(clientName||"—")}</b></td><td>${esc(phone)}</td><td>${money(get(row,"value"))}</td><td>${esc(due||"—")}</td><td>${esc(get(row,"installment")||"—")}</td><td>${money(rowPaidAmount(row))}</td><td>${esc(paymentDate)}</td><td>${money(remaining)}</td><td class="wallet-advance-cell"><b>${money(advance)}</b></td><td>${esc(advanceDate)}</td><td>${esc(late)}</td><td>${money(arrears)}</td><td>${esc(product)}</td></tr>`}).join("")||'<tr><td colspan="15" class="wallet-empty">لا توجد قروض قائمة لها مبالغ مدفوعة مقدمًا وقسط غير مسدد أو مسدد جزئيًا.</td></tr>';
+ body.innerHTML=selected.map((item,index)=>{const {group,row,advance,clientName,officerName}=item;const phone=clientPhones(row)||clientPhones(group.r)||get(row,"phone")||get(group.r,"phone")||"—";const due=collectionDisplayDate(riskDueDateValue(row));const paymentDate=collectionDisplayDate(rowPaymentDate(row))||"—";const remaining=rowInstallmentRemainingForCount(row);const advanceDateRaw=getAny(row,["تاريخ الدفعة المقدمة","تاريخ دفع الدفعة المقدمة","تاريخ الدفعه المقدمه","تاريخ الدفعة المدفوعة مقدمًا"]);const advanceDate=advanceDateRaw?collectionDisplayDate(advanceDateRaw):"—";const late=collectionOverdueInstallmentCount(group);const arrears=arrearsByClient.get(norm(clientName))||0;const product=get(row,"product")||get(group.r,"product")||"—";return `<tr><td>${index+1}</td><td>${esc(officerName||"—")}</td><td><a href="#" class="wallet-client-profile-link" aria-label="فتح بطاقة ملف العميل" onclick="openWalletClientProfile(${index});return false"><b>${esc(clientName||"—")}</b></a></td><td>${esc(phone)}</td><td>${money(get(row,"value"))}</td><td>${esc(due||"—")}</td><td>${esc(get(row,"installment")||"—")}</td><td>${money(rowPaidAmount(row))}</td><td>${esc(paymentDate)}</td><td>${money(remaining)}</td><td class="wallet-advance-cell"><b>${money(advance)}</b></td><td>${esc(advanceDate)}</td><td>${esc(late)}</td><td>${money(arrears)}</td><td>${esc(product)}</td></tr>`}).join("")||'<tr><td colspan="15" class="wallet-empty">لا توجد قروض قائمة لها مبالغ مدفوعة مقدمًا وقسط غير مسدد أو مسدد جزئيًا.</td></tr>';
  const count=document.getElementById("walletBalanceCount");if(count)count.textContent=selected.length.toLocaleString("en-US");
 }
 window.renderClientWalletBalance=renderClientWalletBalance;
@@ -5987,8 +5988,8 @@ const walletDebouncedRender=debounce(renderClientWalletBalance,180);
 ["walletClient","walletOfficer"].forEach(id=>document.getElementById(id)?.addEventListener("input",walletDebouncedRender));
 ["walletLoanStatus","walletProvince","walletBranch","walletFrom","walletTo","walletAdvanceFrom","walletAdvanceTo"].forEach(id=>document.getElementById(id)?.addEventListener("change",()=>{if(id==="walletProvince")updateWalletBalanceLists();renderClientWalletBalance()}));
 
-function openCollectionClientProfile(index){
- const selected=window.collectionProfileGroups?.[Number(index)],host=document.getElementById("profile"),fullProfile=document.getElementById("clientProfile");
+function openCollectionClientProfile(index,profileGroups=window.collectionProfileGroups){
+ const selected=profileGroups?.[Number(index)],host=document.getElementById("profile"),fullProfile=document.getElementById("clientProfile");
  if(!selected||!host||!fullProfile)return;
  closeCollectionClientProfile();
  if(document.getElementById("dueClientProfileModal")&&typeof closeDueClientProfileModal==="function")closeDueClientProfileModal();
@@ -6008,6 +6009,7 @@ function openCollectionClientProfile(index){
  try{showClientProfile(selected)}finally{if(status&&modal._collectionStatus!==undefined)status.value=modal._collectionStatus}
  const closeButton=host.querySelector("#clientProfile .action-close");if(closeButton)closeButton.setAttribute("onclick","closeCollectionClientProfile()");
 }
+function openWalletClientProfile(index){openCollectionClientProfile(index,window.walletProfileGroups||[])}
 function closeCollectionClientProfile(){
  const modal=document.getElementById("collectionClientProfileModal");if(!modal)return;
  const host=modal._collectionHost,fullProfile=modal._collectionFullProfile;
@@ -6894,6 +6896,8 @@ function printPortfolioReport(event){
 #clientWalletBalance .wallet-balance-table-wrap{overflow:auto;max-width:100%}
 #clientWalletBalance .wallet-balance-table{min-width:1530px}
 #clientWalletBalance .wallet-advance-cell{background:#f1faf6;color:#087957;font-weight:900}
+#clientWalletBalance .wallet-client-profile-link{color:#1166a5;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#clientWalletBalance .wallet-client-profile-link:hover{color:#084d7d}
 #clientWalletBalance .wallet-empty{text-align:center;padding:20px;color:#6b7280}
 @media(max-width:760px){#clientWalletBalance .wallet-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#clientWalletBalance .wallet-filter-grid>.collection-panel{padding:7px}#clientWalletBalance .wallet-filter-grid>.collection-panel:nth-child(1),#clientWalletBalance .wallet-filter-grid>.collection-panel:nth-child(2){grid-column:1/-1}#clientWalletBalance .wallet-filter-grid .due-specialist-status-control{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#clientWalletBalance .wallet-filter-grid .date-range{gap:4px}#clientWalletBalance .wallet-filter-grid .date-tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#clientWalletBalance .wallet-filter-grid .date-tools button{flex:0 0 auto;font-size:8px;padding:5px}#clientWalletBalance .wallet-date-filter-note{font-size:9px}#clientWalletBalance .wallet-balance-count{font-size:11px;padding:7px}#clientWalletBalance .wallet-balance-table{min-width:1380px}}
 </style>
