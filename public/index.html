@@ -5831,6 +5831,7 @@ function renderCollection(){
   const from=fromVal?parseExcelDate(fromVal):null;
   const to=toVal?parseExcelDate(toVal):null;
   let out="",count=0,sumTotal=0,sumPaid=0,sumUnpaid=0;
+  const collectionProfileGroups=[];
   const arrearsEnd=new Date();arrearsEnd.setHours(23,59,59,999);
   const customerArrearsByClient=new Map();
   visibleGroups().forEach(group=>uniqueProfileInstallments(group.items||[group.r]).forEach(row=>{
@@ -5871,12 +5872,13 @@ function renderCollection(){
       const bucket=branches.get(branch);
       out+=`<tr class="collection-location-group-row collection-branch-group-row"><td colspan="13"><div class="collection-location-group-title"><strong>الفرع: ${esc(branch)}</strong><div class="collection-location-group-totals">${summaryCells(bucket)}</div></div></td></tr>`;
       bucket.rows.forEach(({g,r,customerLateCount})=>{
+        const profileIndex=collectionProfileGroups.push(g)-1;
         count++;
         const unpaid=num(get(r,"unpaid")),cls=unpaid>0?"unpaid-row":"paid-row";
         const clientKey=norm(get(r,"client")||get(g.r,"client")||""),customerArrears=customerArrearsByClient.get(clientKey)||0;
         out+=`<tr class="${cls}">
           <td data-excel-officer="${esc(get(r,"officer"))}" data-excel-province="${esc(province)}" data-excel-branch="${esc(branch)}">${esc(get(r,"officer"))}</td>
-          <td><b>${esc(get(r,"client")||get(g.r,"client"))}</b></td>
+          <td><button type="button" class="collection-client-profile-link" onclick="openCollectionClientProfile(${profileIndex})" title="فتح ملف العميل">${esc(get(r,"client")||get(g.r,"client"))}</button></td>
           <td>${esc(clientPhones(r)||get(r,"phone"))}</td>
           <td>${money(get(r,"value"))}</td>
           <td>${esc(collectionDisplayDate(get(r,"date")))}</td>
@@ -5891,6 +5893,7 @@ function renderCollection(){
       });
     });
   });
+  window.collectionProfileGroups=collectionProfileGroups;
   document.getElementById("ct").innerHTML=out||'<tr><td colspan="13">لا توجد نتائج في الفترة أو الفلاتر المحددة</td></tr>';
   document.getElementById("collectionCount").textContent=count;
   document.getElementById("collectionDue").textContent=Math.round(Number(sumTotal)||0).toLocaleString("en-US");
@@ -5901,6 +5904,46 @@ function renderCollection(){
   document.getElementById("collectionDetails").style.display="none";
   saveCollectionFilters();
 }
+function openCollectionClientProfile(index){
+ const selected=window.collectionProfileGroups?.[Number(index)],host=document.getElementById("profile"),fullProfile=document.getElementById("clientProfile");
+ if(!selected||!host||!fullProfile)return;
+ closeCollectionClientProfile();
+ if(document.getElementById("dueClientProfileModal")&&typeof closeDueClientProfileModal==="function")closeDueClientProfileModal();
+ if(host._searchProfilePlaceholder&&typeof closeSearchCustomerCard==="function")closeSearchCustomerCard();
+ const loans=searchCustomerLoanGroups(selected);if(!loans.length)return;
+ const modal=document.createElement("div");modal.id="collectionClientProfileModal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","ملف العميل داخل شاشة التحصيل");
+ modal.style.cssText="position:fixed;inset:0;z-index:10070;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:clamp(8px,2.5vw,28px);background:rgba(15,23,42,.72);box-sizing:border-box";
+ const hostParent=host.parentNode,hostPlaceholder=document.createComment("collection-profile-host-return-point"),fullParent=fullProfile.parentNode,fullPlaceholder=document.createComment("collection-full-profile-return-point");
+ if(!hostParent||!fullParent)return;
+ modal._collectionHost=host;modal._collectionHostParent=hostParent;modal._collectionHostPlaceholder=hostPlaceholder;modal._collectionHostStyle=host.getAttribute("style");modal._collectionHostClass=host.className;modal._collectionHostHTML=host.innerHTML;
+ modal._collectionFullProfile=fullProfile;modal._collectionFullParent=fullParent;modal._collectionFullPlaceholder=fullPlaceholder;modal._collectionFullStyle=fullProfile.getAttribute("style");modal._collectionStatus=document.getElementById("clientsStatus")?.value;modal._collectionBodyOverflow=document.body.style.overflow;modal._collectionCurrentGroup=window.currentClientProfileGroup;
+ hostParent.insertBefore(hostPlaceholder,host);fullParent.insertBefore(fullPlaceholder,fullProfile);
+ modal.addEventListener("click",event=>{if(event.target===modal)closeCollectionClientProfile()});
+ const onEscape=event=>{if(event.key==="Escape")closeCollectionClientProfile()};modal._collectionEscape=onEscape;document.addEventListener("keydown",onEscape);
+ host.innerHTML='<div id="searchProfileSummary" class="search-profile-summary"></div><div id="searchProfileLoanPicker"></div><div class="search-full-profile-label"><h3>بطاقة ملف العميل التفصيلية</h3><p>ملف العميل داخل شاشة التحصيل، دون الانتقال إلى شاشة البحث السريع.</p></div>';
+ host.classList.add("search-profile-host","search-customer-card");host.style.display="block";host.style.width="100%";host.style.maxWidth="1400px";host.style.boxSizing="border-box";host.style.margin="0 auto";
+ modal.appendChild(host);host.appendChild(fullProfile);document.body.appendChild(modal);document.body.style.overflow="hidden";
+ window.searchProfileLoanGroups=loans;window.searchProfileCurrentLoanIndex=-1;window.searchProfileNavType="all";window.currentSearchCustomerGroup=selected;
+ renderSearchProfileSummary(selected,loans);renderSearchProfileLoanPicker(loans);
+ const closeSummary=host.querySelector(".search-profile-modal-close");if(closeSummary)closeSummary.setAttribute("onclick","closeCollectionClientProfile()");
+ const firstOpenIndex=loans.findIndex(group=>searchLoanKind(group)==="open"),selectedIndex=firstOpenIndex>=0?firstOpenIndex:Math.max(0,loans.indexOf(selected));
+ renderSearchProfileLoan(selectedIndex,false,true);
+ const closeButton=host.querySelector("#clientProfile .action-close");if(closeButton)closeButton.setAttribute("onclick","closeCollectionClientProfile()");
+}
+function closeCollectionClientProfile(){
+ const modal=document.getElementById("collectionClientProfileModal");if(!modal)return;
+ const host=modal._collectionHost,fullProfile=modal._collectionFullProfile;
+ if(fullProfile&&modal._collectionFullParent&&modal._collectionFullPlaceholder?.parentNode===modal._collectionFullParent)modal._collectionFullParent.insertBefore(fullProfile,modal._collectionFullPlaceholder);
+ modal._collectionFullPlaceholder?.remove();
+ if(fullProfile){if(modal._collectionFullStyle===null)fullProfile.removeAttribute("style");else fullProfile.setAttribute("style",modal._collectionFullStyle)}
+ if(host&&modal._collectionHostParent&&modal._collectionHostPlaceholder?.parentNode===modal._collectionHostParent)modal._collectionHostParent.insertBefore(host,modal._collectionHostPlaceholder);
+ modal._collectionHostPlaceholder?.remove();
+ if(host){host.innerHTML=modal._collectionHostHTML||'<div id="searchProfileSummary" class="search-profile-summary"></div>';host.className=modal._collectionHostClass||"search-profile-host";if(modal._collectionHostStyle===null)host.removeAttribute("style");else host.setAttribute("style",modal._collectionHostStyle)}
+ const status=document.getElementById("clientsStatus");if(status&&modal._collectionStatus!==undefined)status.value=modal._collectionStatus;
+ window.currentClientProfileGroup=modal._collectionCurrentGroup;window.currentSearchCustomerGroup=null;window.searchProfileLoanGroups=[];window.searchProfileCurrentLoanIndex=-1;window.searchProfileNavType="all";
+ if(modal._collectionEscape)document.removeEventListener("keydown",modal._collectionEscape);document.body.style.overflow=modal._collectionBodyOverflow||"";modal.remove();
+}
+
 function guarantorText(r,n){
   const name=get(r,"g"+n)||getAny(r,[n===1?H.g1:n===2?H.g2:H.g3,`اسم الضامن ${n}`]);
   const phone=get(r,"g"+n+"p")||getAny(r,[n===1?H.g1p:n===2?H.g2p:H.g3p,`هاتف الضامن ${n}`]);
@@ -6757,7 +6800,7 @@ function printPortfolioReport(event){
 
 
 
-</body></html>`);
+<style id="collection-client-profile-link-style">#collection .collection-client-profile-link{border:0;background:transparent;padding:0;color:#1f4f80;font-family:inherit;font-size:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px;cursor:pointer}#collection .collection-client-profile-link:hover{color:#0f3155;text-decoration-thickness:2px}#collection .collection-client-profile-link:focus-visible{outline:2px solid #4d86c6;outline-offset:2px;border-radius:3px}#collectionClientProfileModal .search-profile-host{background:#fff;border-radius:14px;padding:clamp(10px,2vw,20px);box-shadow:0 12px 40px #0002}</style></body></html>`);
   printDocument.close();
   printFrame.contentWindow.addEventListener("afterprint",cleanup,{once:true});
   setTimeout(launchPrint,350);
