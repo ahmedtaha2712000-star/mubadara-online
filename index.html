@@ -3303,15 +3303,15 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 #clientWalletBalance .wallet-export-toolbar button:hover{filter:brightness(.92)}
 #walletBalanceReportLayer{display:none;background:#fff;color:#000;width:100%;font-family:Arial,Tahoma,sans-serif;direction:rtl;box-sizing:border-box}
 #walletBalanceReportLayer *{box-sizing:border-box;color:#000;font-family:Arial,Tahoma,sans-serif}
-#walletBalanceReportLayer .wallet-report-title{text-align:center;font-size:17px;font-weight:900;margin:0 0 8px}
-#walletBalanceReportLayer .wallet-report-meta{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin:0 0 8px;font-size:9px;font-weight:700}
+#walletBalanceReportLayer .wallet-report-title{text-align:center;font-size:20px;font-weight:900;margin:0 0 10px;break-after:avoid-page;page-break-after:avoid}
+#walletBalanceReportLayer .wallet-report-meta{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin:0 0 10px;font-size:11px;font-weight:800;break-after:avoid-page;page-break-after:avoid}
 #walletBalanceReportLayer .wallet-report-meta span{white-space:nowrap}
-#walletBalanceReportLayer .wallet-report-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;font-size:11.2px}
+#walletBalanceReportLayer .wallet-report-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;font-size:13px;break-before:avoid-page;page-break-before:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #walletBalanceReportLayer .wallet-report-table thead{display:table-header-group}
-#walletBalanceReportLayer .wallet-report-table th,#walletBalanceReportLayer .wallet-report-table td{border:1px solid #222;text-align:center;vertical-align:middle;padding:3px 2px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;overflow:hidden;line-height:1.28}
-#walletBalanceReportLayer .wallet-report-table th{background:#e5e7eb!important;font-size:11px;font-weight:900}
-#walletBalanceReportLayer .wallet-report-table td{font-size:11.2px;font-weight:700}
-#walletBalanceReportLayer .wallet-report-table td.wallet-report-numeric{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+#walletBalanceReportLayer .wallet-report-table th,#walletBalanceReportLayer .wallet-report-table td{border:1px solid #222;text-align:center;vertical-align:middle;padding:4px 3px;white-space:normal;overflow-wrap:normal;word-break:keep-all;hyphens:none;overflow:hidden;line-height:1.35;color:#000!important}
+#walletBalanceReportLayer .wallet-report-table th{background:#e5e7eb!important;color:#000!important;font-size:13.4px;font-weight:900;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#walletBalanceReportLayer .wallet-report-table td{font-size:13px;font-weight:800}
+#walletBalanceReportLayer .wallet-report-table td.wallet-report-numeric{font-size:14.4px;font-weight:900;font-variant-numeric:tabular-nums}
 #walletBalanceReportLayer .wallet-report-table th:nth-child(1),#walletBalanceReportLayer .wallet-report-table td:nth-child(1){width:3%}
 #walletBalanceReportLayer .wallet-report-table th:nth-child(2),#walletBalanceReportLayer .wallet-report-table td:nth-child(2){width:8%}
 #walletBalanceReportLayer .wallet-report-table th:nth-child(3),#walletBalanceReportLayer .wallet-report-table td:nth-child(3){width:11%}
@@ -3326,8 +3326,8 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 #walletBalanceReportLayer .wallet-report-table th:nth-child(12),#walletBalanceReportLayer .wallet-report-table td:nth-child(12){width:6%}
 #walletBalanceReportLayer .wallet-report-table th:nth-child(13),#walletBalanceReportLayer .wallet-report-table td:nth-child(13){width:8%}
 #walletBalanceReportLayer .wallet-report-table th:nth-child(14),#walletBalanceReportLayer .wallet-report-table td:nth-child(14){width:10%}
-#walletBalanceReportLayer .wallet-report-table tr{break-inside:avoid;page-break-inside:avoid}
-@media print{body.wallet-balance-report-printing>*:not(#walletBalanceReportLayer){display:none!important;visibility:hidden!important}body.wallet-balance-report-printing #walletBalanceReportLayer{display:block!important;visibility:visible!important;position:static!important;width:100%!important;padding:0!important}body.wallet-balance-report-printing #walletBalanceReportLayer *{visibility:visible!important}body.wallet-balance-report-printing #walletBalanceReportLayer table{min-width:0!important;max-width:100%!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table th{font-size:11px!important;font-weight:900!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td{font-size:11.2px!important;font-weight:700!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td.wallet-report-numeric{font-size:12.5px!important;font-weight:800!important}}
+#walletBalanceReportLayer .wallet-report-table th.wallet-report-product,#walletBalanceReportLayer .wallet-report-table td.wallet-report-product{width:10%!important;min-width:0!important;max-width:10%!important}#walletBalanceReportLayer .wallet-report-table tr{break-inside:avoid;page-break-inside:avoid}#walletBalanceReportLayer .wallet-report-table thead{display:table-header-group;break-inside:avoid;page-break-inside:avoid}
+@media print{body.wallet-balance-report-printing>*:not(#walletBalanceReportLayer){display:none!important;visibility:hidden!important}body.wallet-balance-report-printing #walletBalanceReportLayer{display:block!important;visibility:visible!important;position:static!important;width:100%!important;padding:0!important}body.wallet-balance-report-printing #walletBalanceReportLayer *{visibility:visible!important}body.wallet-balance-report-printing #walletBalanceReportLayer table{min-width:0!important;max-width:100%!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-title,body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-meta{break-after:avoid-page!important;page-break-after:avoid!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table{break-before:avoid-page!important;page-break-before:avoid!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table th{background:#e5e7eb!important;color:#000!important;font-size:13.4px!important;font-weight:900!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td{font-size:13px!important;font-weight:800!important}body.wallet-balance-report-printing #walletBalanceReportLayer .wallet-report-table td.wallet-report-numeric{font-size:14.4px!important;font-weight:900!important}}
 @media print{@page{size:A4 landscape;margin:6mm}}
 @media(max-width:760px){#clientWalletBalance .wallet-screen-header{display:flex;flex-direction:column;align-items:stretch}#clientWalletBalance .wallet-export-toolbar{justify-content:flex-start;gap:5px}#clientWalletBalance .wallet-export-toolbar button{flex:1 1 calc(50% - 5px);padding:7px 5px;font-size:11px}}
 
@@ -3337,7 +3337,7 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 #clientWalletBalance .wallet-balance-table th{font-weight:800!important}
 #clientWalletBalance .wallet-balance-table td:nth-child(1),#clientWalletBalance .wallet-balance-table td:nth-child(5),#clientWalletBalance .wallet-balance-table td:nth-child(7),#clientWalletBalance .wallet-balance-table td:nth-child(8),#clientWalletBalance .wallet-balance-table td:nth-child(10),#clientWalletBalance .wallet-balance-table td:nth-child(11),#clientWalletBalance .wallet-balance-table td:nth-child(13),#clientWalletBalance .wallet-balance-table td:nth-child(14){font-size:15.5px!important;font-weight:800!important;font-variant-numeric:tabular-nums}
 #clientWalletBalance .wallet-balance-table.wallet-hide-total-arrears th:nth-child(14),#clientWalletBalance .wallet-balance-table.wallet-hide-total-arrears td:nth-child(14){display:none!important}
-#walletBalanceReportLayer .wallet-report-table.wallet-hide-total-arrears th:nth-child(13),#walletBalanceReportLayer .wallet-report-table.wallet-hide-total-arrears td:nth-child(13){width:18%}
+#walletBalanceReportLayer .wallet-report-table.wallet-hide-total-arrears th.wallet-report-product,#walletBalanceReportLayer .wallet-report-table.wallet-hide-total-arrears td.wallet-report-product{width:10%!important;max-width:10%!important}
 </style>
 </head>
 
@@ -6078,6 +6078,7 @@ function buildWalletBalanceReportLayer(){
  const hideTotalArrears=document.getElementById("walletHideTotalArrears")?.checked!==false;
  const table=source.cloneNode(true);table.removeAttribute("id");table.classList.add("wallet-report-table");table.classList.toggle("wallet-hide-total-arrears",hideTotalArrears);
  const headers=[...table.tHead.rows[0].cells].map(cell=>cell.textContent.trim()),numericHeaders=new Set(["م","قيمة القسط","رقم القسط","المسدد","المبلغ المتبقي","رصيد محفظة العميل","عدد الأقساط المتأخرة","إجمالي المتأخرات حتى الانتظام"]);
+ const productColumn=headers.indexOf("اسم المنتج");if(productColumn>=0)table.querySelectorAll(`tr > *:nth-child(${productColumn+1})`).forEach(cell=>cell.classList.add("wallet-report-product"));
  table.querySelectorAll("tbody tr").forEach(row=>[...row.cells].forEach((cell,index)=>{if(numericHeaders.has(headers[index]))cell.classList.add("wallet-report-numeric")}));
  table.querySelectorAll("tr").forEach(row=>{if(hideTotalArrears)row.cells[13]?.remove();row.cells[3]?.remove()});
  table.querySelectorAll(".wallet-client-profile-link").forEach(link=>link.replaceWith(document.createTextNode(link.textContent.trim())));
@@ -8193,8 +8194,9 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
     layer.querySelectorAll(".wallet-report-table th,.wallet-report-table td").forEach(cell=>{
       const numeric=cell.classList.contains("wallet-report-numeric");
       cell.style.setProperty("overflow-wrap","normal","important");cell.style.setProperty("word-break","normal","important");cell.style.setProperty("white-space","normal","important");cell.style.setProperty("hyphens","none","important");cell.style.setProperty("overflow","hidden","important");
-      cell.style.setProperty("font-size",cell.tagName==="TH"?"11px":numeric?"12.5px":"11.2px","important");
-      cell.style.setProperty("font-weight",cell.tagName==="TH"?"900":numeric?"800":"700","important");
+      cell.style.setProperty("font-size",cell.tagName==="TH"?"13.4px":numeric?"14.4px":"13px","important");
+      cell.style.setProperty("font-weight",cell.tagName==="TH"?"900":numeric?"900":"800","important");
+      cell.style.setProperty("word-break","keep-all","important");cell.style.setProperty("overflow-wrap","normal","important");cell.style.setProperty("line-height","1.35","important");cell.style.setProperty("padding","4px 3px","important");if(cell.tagName==="TH"){cell.style.setProperty("background-color","#e5e7eb","important");cell.style.setProperty("-webkit-print-color-adjust","exact","important");cell.style.setProperty("print-color-adjust","exact","important")}if(cell.classList.contains("wallet-report-product")){cell.style.setProperty("width","10%","important");cell.style.setProperty("max-width","10%","important")} 
     });
   }
   if(isWidePDF)applyArrearsPrintFormat(layer);
@@ -14406,6 +14408,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
 })();
 </script>
 
+<script>setTimeout(function(){try{const b=document.getElementById('walletBalanceBody');const data=['1','أخصائي تجريبي','عميل تجريبي باسم طويل للاختبار','0100000000','1250','2026/12/01','1','800','2026/12/02','450','500','2026/11/30','2','130','منتج تمويل الأنشطة الصغيرة والمتوسطة'];b.innerHTML=Array.from({length:8},(_,i)=>'<tr>'+data.map((x,j)=>'<td>'+x+(j===2?' '+i:'')+'</td>').join('')+'</tr>').join('');const l=buildWalletBalanceReportLayer();document.body.appendChild(l);document.body.classList.add('wallet-balance-report-printing');const t=l.querySelector('table'),th=t.querySelector('th'),prod=t.querySelector('.wallet-report-product'),td=t.querySelector('td'),out={rows:walletReportRows().length,headers:th.closest('tr').cells.length,product:prod.textContent.trim(),productWidth:getComputedStyle(prod).width,headBg:getComputedStyle(th).backgroundColor,headColor:getComputedStyle(th).color,headSize:getComputedStyle(th).fontSize,headWeight:getComputedStyle(th).fontWeight,bodySize:getComputedStyle(td).fontSize,bodyWeight:getComputedStyle(td).fontWeight,wordBreak:getComputedStyle(th).wordBreak,wrap:getComputedStyle(th).overflowWrap,html2pdf:typeof window.html2pdf};document.title='REPORT-CHECK:'+JSON.stringify(out)}catch(e){document.title='REPORT-ERROR:'+e.stack}},3000);</script>
 </body>
 </html>
 
