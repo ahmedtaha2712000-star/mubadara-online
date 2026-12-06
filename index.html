@@ -3888,8 +3888,9 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
 <div class="collection-filter-card no-print wallet-filter-card"><div class="collection-filter-grid wallet-filter-grid">
   <div class="collection-panel show no-print"><span class="filter-label">اسم العميل</span><div class="collection-autocomplete"><input id="walletClient" list="walletClientList" type="search" autocomplete="off" placeholder="اكتب أي حرف من اسم العميل..."><datalist id="walletClientList"></datalist></div></div>
   <div class="collection-panel show no-print"><div class="due-specialist-status-control app-shared-specialist-status-control no-print" role="radiogroup" aria-label="حالة الأخصائي"><span class="due-specialist-status-title">حالة الأخصائي</span><label><input type="radio" name="appSpecialistStatus_wallet" value="active" checked data-app-specialist-state-control onchange="setAppSpecialistStatus(this.value)">الأخصائيون النشطون</label><label><input type="radio" name="appSpecialistStatus_wallet" value="inactive" data-app-specialist-state-control onchange="setAppSpecialistStatus(this.value)">أخصائي مستقيل</label><label><input type="radio" name="appSpecialistStatus_wallet" value="all" data-app-specialist-state-control onchange="setAppSpecialistStatus(this.value)">جميع الأخصائيين</label></div><span class="filter-label">اسم الأخصائي</span><div class="collection-autocomplete"><input id="walletOfficer" list="walletOfficerList" type="search" autocomplete="off" placeholder="اكتب أي حرف من اسم الأخصائي..."><datalist id="walletOfficerList"></datalist></div></div>
-  <div class="collection-panel show no-print"><div class="date-range"><div><span class="filter-label">من تاريخ</span><input id="walletFrom" type="date"></div><div><span class="filter-label">إلى تاريخ</span><input id="walletTo" type="date"></div></div><div class="date-tools"><button type="button" class="light" onclick="setWalletCurrentMonth()">📅 الشهر الحالي</button><button type="button" class="light" onclick="setWalletPreviousMonth()">◀️ الشهر السابق</button><button type="button" class="blue" onclick="setWalletToday()">📍 تاريخ اليوم</button><button type="button" class="light" onclick="setWalletPreviousDay()">◀️ اليوم السابق</button></div></div>
-  <div class="collection-panel show no-print"><span class="filter-label">حالة القرض</span><select id="walletLoanStatus"><option value="open" selected>القروض القائمة</option><option value="closed">القروض المغلقة</option><option value="all">كل القروض</option></select></div>
+  <div class="collection-panel show no-print"><span class="filter-label">فترة استحقاق القسط</span><div class="date-range"><div><span class="filter-label">من تاريخ</span><input id="walletFrom" type="date"></div><div><span class="filter-label">إلى تاريخ</span><input id="walletTo" type="date"></div></div><div class="date-tools"><button type="button" class="light" onclick="setWalletCurrentMonth()">📅 الشهر الحالي</button><button type="button" class="light" onclick="setWalletPreviousMonth()">◀️ الشهر السابق</button><button type="button" class="blue" onclick="setWalletToday()">📍 تاريخ اليوم</button><button type="button" class="light" onclick="setWalletPreviousDay()">◀️ اليوم السابق</button></div></div>
+  <div class="collection-panel show no-print wallet-advance-date-filter"><span class="filter-label">فترة تاريخ الدفعة المقدمة</span><div class="date-range"><div><span class="filter-label">من تاريخ</span><input id="walletAdvanceFrom" type="date"></div><div><span class="filter-label">إلى تاريخ</span><input id="walletAdvanceTo" type="date"></div></div></div>
+  <div class="collection-panel show no-print"><span class="filter-label">حالة القرض</span><select id="walletLoanStatus"><option value="open">القروض القائمة</option><option value="closed">القروض المغلقة</option><option value="all" selected>كل القروض</option></select></div>
   <div class="collection-panel show no-print"><span class="filter-label">المحافظة</span><select id="walletProvince"><option value="">كل المحافظات</option></select></div>
   <div class="collection-panel show no-print"><span class="filter-label">الفرع</span><select id="walletBranch"><option value="">كل الفروع</option></select></div>
   <div class="collection-filter-actions"><button class="light" onclick="clearWalletFilters()" type="button">مسح البحث</button></div>
@@ -5948,9 +5949,12 @@ function renderClientWalletBalance(){
  const from=document.getElementById("walletFrom"),to=document.getElementById("walletTo");
  if(from&&!from.value)from.value=isoDate(new Date(new Date().getFullYear(),new Date().getMonth(),1));
  if(to&&!to.value)to.value=isoDate(new Date(new Date().getFullYear(),new Date().getMonth()+1,0));
- const fromDate=from?.value?parseExcelDate(from.value):null,toDate=to?.value?parseExcelDate(to.value):null;
+ const advanceFrom=document.getElementById("walletAdvanceFrom"),advanceTo=document.getElementById("walletAdvanceTo"),now=new Date();
+ if(advanceFrom&&!advanceFrom.value)advanceFrom.value=isoDate(new Date(now.getFullYear(),now.getMonth(),0));
+ if(advanceTo&&!advanceTo.value)advanceTo.value=isoDate(new Date(now.getFullYear(),now.getMonth(),0));
+ const fromDate=from?.value?parseExcelDate(from.value):null,toDate=to?.value?parseExcelDate(to.value):null,advanceFromDate=advanceFrom?.value?parseExcelDate(advanceFrom.value):null,advanceToDate=advanceTo?.value?parseExcelDate(advanceTo.value):null;
  updateWalletBalanceLists();
- const client=norm(document.getElementById("walletClient")?.value||""),officer=norm(document.getElementById("walletOfficer")?.value||""),status=document.getElementById("walletLoanStatus")?.value||"open",province=norm(document.getElementById("walletProvince")?.value||""),branch=norm(document.getElementById("walletBranch")?.value||"");
+ const client=norm(document.getElementById("walletClient")?.value||""),officer=norm(document.getElementById("walletOfficer")?.value||""),status=document.getElementById("walletLoanStatus")?.value||"all",province=norm(document.getElementById("walletProvince")?.value||""),branch=norm(document.getElementById("walletBranch")?.value||"");
  const selected=[];
  visibleGroups().forEach(group=>{
   if(!statusMatch(group,status)||!specialistStatusAllows(get(group.r,"officer")))return;
@@ -5959,6 +5963,8 @@ function renderClientWalletBalance(){
   const firstOutstanding=items.find(row=>rowInstallmentRemainingForCount(row)>0);if(!firstOutstanding)return;
   const installmentDueDate=parseExcelDate(riskDueDateValue(firstOutstanding));
   if((fromDate||toDate)&&(!installmentDueDate||(fromDate&&installmentDueDate<fromDate)||(toDate&&installmentDueDate>toDate)))return;
+  const advancePaymentDate=parseExcelDate(getAny(firstOutstanding,["تاريخ الدفعة المقدمة","تاريخ دفع الدفعة المقدمة","تاريخ الدفعه المقدمه","تاريخ الدفعة المدفوعة مقدمًا"]));
+  if((advanceFromDate||advanceToDate)&&(!advancePaymentDate||(advanceFromDate&&advancePaymentDate<advanceFromDate)||(advanceToDate&&advancePaymentDate>advanceToDate)))return;
   const clientName=String(get(firstOutstanding,"client")||get(group.r,"client")||"").trim(),officerName=String(get(firstOutstanding,"officer")||get(group.r,"officer")||"").trim();
   if(client&&!norm(clientName).includes(client))return;if(officer&&!norm(officerName).includes(officer))return;
   const rowProvince=String(getAny(firstOutstanding,["المحافظة","المحافظه"])||getAny(group.r,["المحافظة","المحافظه"])||"").trim(),rowBranch=String(getAny(firstOutstanding,["اسم الفرع","الفرع","فرع"])||getAny(group.r,["اسم الفرع","الفرع","فرع"])||"").trim();
@@ -5976,10 +5982,10 @@ function setWalletCurrentMonth(){const now=new Date();walletSetRange(new Date(no
 function setWalletPreviousMonth(){const now=new Date();walletSetRange(new Date(now.getFullYear(),now.getMonth()-1,1),new Date(now.getFullYear(),now.getMonth(),0))}
 function setWalletToday(){const now=new Date();walletSetRange(now,now)}
 function setWalletPreviousDay(){const d=new Date();d.setDate(d.getDate()-1);walletSetRange(d,d)}
-function clearWalletFilters(){["walletClient","walletOfficer"].forEach(id=>{const e=document.getElementById(id);if(e)e.value=""});const status=document.getElementById("walletLoanStatus");if(status)status.value="open";const province=document.getElementById("walletProvince"),branch=document.getElementById("walletBranch");if(province)province.value="";if(branch)branch.value="";setWalletCurrentMonth()}
+function clearWalletFilters(){["walletClient","walletOfficer"].forEach(id=>{const e=document.getElementById(id);if(e)e.value=""});const status=document.getElementById("walletLoanStatus");if(status)status.value="all";const province=document.getElementById("walletProvince"),branch=document.getElementById("walletBranch");if(province)province.value="";if(branch)branch.value="";const now=new Date(),advanceFrom=document.getElementById("walletAdvanceFrom"),advanceTo=document.getElementById("walletAdvanceTo");if(advanceFrom)advanceFrom.value=isoDate(new Date(now.getFullYear(),now.getMonth(),0));if(advanceTo)advanceTo.value=isoDate(new Date(now.getFullYear(),now.getMonth(),0));setWalletCurrentMonth()}
 const walletDebouncedRender=debounce(renderClientWalletBalance,180);
 ["walletClient","walletOfficer"].forEach(id=>document.getElementById(id)?.addEventListener("input",walletDebouncedRender));
-["walletLoanStatus","walletProvince","walletBranch","walletFrom","walletTo"].forEach(id=>document.getElementById(id)?.addEventListener("change",()=>{if(id==="walletProvince")updateWalletBalanceLists();renderClientWalletBalance()}));
+["walletLoanStatus","walletProvince","walletBranch","walletFrom","walletTo","walletAdvanceFrom","walletAdvanceTo"].forEach(id=>document.getElementById(id)?.addEventListener("change",()=>{if(id==="walletProvince")updateWalletBalanceLists();renderClientWalletBalance()}));
 
 function openCollectionClientProfile(index){
  const selected=window.collectionProfileGroups?.[Number(index)],host=document.getElementById("profile"),fullProfile=document.getElementById("clientProfile");
@@ -6876,6 +6882,7 @@ function printPortfolioReport(event){
 #clientWalletBalance .wallet-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:start}
 #clientWalletBalance .wallet-filter-grid>.collection-panel{min-width:0;padding:10px;border:1px solid #e5e9ed;border-radius:9px;background:#fff}
 #clientWalletBalance .wallet-filter-grid input:not([type=radio]),#clientWalletBalance .wallet-filter-grid select{width:100%;min-width:0;min-height:36px;margin-top:5px;padding:7px 9px;border:1px solid #cfd7df;border-radius:7px;background:#fff;font:600 12px Arial,Tahoma,sans-serif;color:#223044}
+#clientWalletBalance .wallet-filter-grid .wallet-advance-date-filter{border-color:#b7d9ce;background:#f7fcfa}
 #clientWalletBalance .wallet-filter-grid .date-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #clientWalletBalance .wallet-filter-grid .date-tools{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 #clientWalletBalance .wallet-filter-grid .date-tools button{padding:6px 8px;font-size:10px}
