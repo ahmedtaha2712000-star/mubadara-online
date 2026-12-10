@@ -8204,6 +8204,13 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
     });
   }
   if(isWidePDF)applyArrearsPrintFormat(layer);
+  if(isCollectionDifferencesPDF){
+    layer.setAttribute("dir","rtl");layer.style.setProperty("direction","rtl","important");layer.style.setProperty("unicode-bidi","isolate","important");
+    layer.querySelectorAll(".report-head,.brand,.title,.generated,.meta,.summary,.footer").forEach(node=>{node.style.setProperty("direction","rtl","important");node.style.setProperty("unicode-bidi","plaintext","important");node.style.setProperty("font-family","Arial,Tahoma,sans-serif","important")});
+    layer.querySelectorAll("table").forEach(table=>{table.setAttribute("dir","rtl");table.style.setProperty("direction","rtl","important");table.style.setProperty("unicode-bidi","isolate","important")});
+    layer.querySelectorAll("th").forEach(cell=>{cell.setAttribute("dir","auto");cell.style.setProperty("direction","rtl","important");cell.style.setProperty("unicode-bidi","plaintext","important")});
+    layer.querySelectorAll("tbody td").forEach(cell=>{cell.style.setProperty("unicode-bidi","isolate","important");cell.style.setProperty("font-variant-numeric","tabular-nums","important");if(cell.matches("td:nth-child(3),td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7)")){cell.setAttribute("dir","ltr");cell.style.setProperty("direction","ltr","important")}else{cell.setAttribute("dir","auto");cell.style.setProperty("direction","rtl","important")}});
+  }
   if(isDuePDF){
     layer.querySelectorAll(".risk-print-table").forEach(table=>{
       [[3,"6%"],[6,"5%"]].forEach(([column,width])=>{
@@ -14613,12 +14620,13 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const ws=XLSX.utils.aoa_to_sheet(summary),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"التحصيلات الجديدة");XLSX.writeFile(wb,`التحصيلات_الجديدة_${differenceLabel(filter)}_${new Date().toISOString().slice(0,10)}.xlsx`);
  }
  function buildCollectionDifferencesReportLayer(){
+   const reportNumber=value=>Number(value||0).toLocaleString("ar-EG",{useGrouping:false,maximumFractionDigits:2});
    const filter=activeDifferenceFilter(),items=filteredDifferenceItems(filter);
    if(!items.length){alert("لا توجد مبالغ تحصيل جديدة ضمن التصنيف الحالي للطباعة أو التصدير.");return null}
    const c=differenceSummary(items),dt=typeof reportDateTime==="function"?reportDateTime():{date:new Date().toLocaleDateString("ar-EG"),time:new Date().toLocaleTimeString("ar-EG")};
    const brand=typeof reportLogoHTML==="function"?reportLogoHTML():"<strong>جمعية المبادرة</strong>";
    const user=typeof reportUserName==="function"?reportUserName():"غير محدد";
-   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td>${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td>${esc(current.client||"—")}</td><td class="collection-difference-details">${esc(fmtMoney(current.paid))}</td><td>${esc(current.paymentDate||"—")}</td><td>${esc(current.installmentNumber||"—")}</td><td>${current.installmentValue!==null&&current.installmentValue!==undefined?esc(fmtMoney(current.installmentValue)):"—"}</td><td>${current.remaining!==null&&current.remaining!==undefined?esc(fmtMoney(current.remaining)):"—"}</td><td>${esc(current.officer||"—")}</td></tr>`}).join("");
+   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td dir="auto">${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td dir="auto">${esc(current.client||"—")}</td><td dir="ltr" class="collection-difference-details">${esc(reportNumber(current.paid))}</td><td dir="ltr">${esc(current.paymentDate||"—")}</td><td dir="ltr">${esc(current.installmentNumber||"—")}</td><td dir="ltr">${current.installmentValue!==null&&current.installmentValue!==undefined?esc(reportNumber(current.installmentValue)):"—"}</td><td dir="ltr">${current.remaining!==null&&current.remaining!==undefined?esc(reportNumber(current.remaining)):"—"}</td><td dir="auto">${esc(current.officer||"—")}</td></tr>`}).join("");
    const layer=document.createElement("div");layer.id="collectionDifferencesPrintLayer";layer.dir="rtl";
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
@@ -14656,13 +14664,14 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      #collectionDifferencesPrintLayer .summary b{font-size:22px!important;font-weight:900!important;line-height:1.3!important}
      #collectionDifferencesPrintLayer table{font-size:11px!important}
      #collectionDifferencesPrintLayer th{font-size:11px!important}
-     #collectionDifferencesPrintLayer td{font-size:10.5px!important}
+     #collectionDifferencesPrintLayer td{font-size:12.5px!important}
+     #collectionDifferencesPrintLayer td:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(7){font-size:14px!important;font-weight:900!important}
      #collectionDifferencesPrintLayer td.collection-difference-details{font-size:20px!important;font-weight:900!important;color:#8b0000!important;line-height:1.25!important}
      @media print{#collectionDifferencesPrintLayer{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important}}
    </style>
    <div class="report-head"><div class="brand">${brand}</div><div class="title">جمعية المبادرة — ملخص التحصيلات الجديدة</div><div class="generated">الفترة: ${esc(collectionPaymentRangeLabel())}<br>التصنيف: ${esc(differenceLabel(filter).replaceAll("_"," "))}</div></div>
-   <div class="meta"><span>عدد العملاء: ${fmt(c.customerCount)}</span><span>عدد الأقساط المعروضة: ${fmt(items.length)}</span><span>تاريخ التقرير: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>
-   <div class="summary"><div><small>إجمالي مبالغ التحصيل والزيادات</small><b>${esc(fmtMoney(c.totalNewAmount))}</b></div><div><small>عدد العملاء</small><b>${fmt(c.customerCount)}</b></div><div><small>أقساط بتحصيل جديد</small><b>${fmt(c.new)}</b></div><div><small>أقساط بها زيادة تحصيل</small><b>${fmt(c.changed)}</b></div></div>
+   <div class="meta"><span>عدد العملاء: ${reportNumber(c.customerCount)}</span><span>عدد الأقساط المعروضة: ${reportNumber(items.length)}</span><span>تاريخ التقرير: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>
+   <div class="summary"><div><small>إجمالي مبالغ التحصيل والزيادات</small><b>${esc(reportNumber(c.totalNewAmount))}</b></div><div><small>عدد العملاء</small><b>${reportNumber(c.customerCount)}</b></div><div><small>أقساط بتحصيل جديد</small><b>${reportNumber(c.new)}</b></div><div><small>أقساط بها زيادة تحصيل</small><b>${reportNumber(c.changed)}</b></div></div>
    <table><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>مبلغ التحصيل<br>الجديد</th><th>تاريخ السداد</th><th>رقم القسط</th><th>قيمة القسط</th><th>المتبقي من<br>القسط</th><th>اسم الأخصائي</th></tr></thead><tbody>${rows}</tbody></table>
    <div class="footer"><span>المستخدم: ${esc(user)}</span><span>التاريخ: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>`;
    return layer;
