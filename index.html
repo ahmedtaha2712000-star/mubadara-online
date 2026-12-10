@@ -14486,7 +14486,31 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const dateLabel=parsedDate?parsedDate.toLocaleDateString("ar-EG"):text(rawDate);
    const rawAmount=num(first(r,[H.paid,"المبلغ المدفوع","المبلغ المحصل","قيمة المسدد","المبلغ المسدد","المسدد","المدفوع","قيمة المدفوع"]));
    const amount=Math.round((Math.max(0,Number(rawAmount)||0)+Number.EPSILON)*100)/100;
-   return {key:JSON.stringify([loanKey,installmentKey]),loanNumber:text(loanValue),installmentNumber:text(installmentValue),client,clientKey,dateKey,dateLabel,amount,index,installmentValue:num(first(r,[H.value,H.total,"قيمة القسط","اجمالى المطلوب للقسط","إجمالي المطلوب للقسط"])),remaining:num(first(r,[H.unpaid,"المبلغ الغير مسدد","المبلغ غير المسدد","المتبقي من القسط","المبلغ المتبقي"])),officer:text(first(r,[H.officer,"اسم الأخصائي","الأخصائي","اسم الاخصائي"]))};
+   const installmentRaw=firstMatchingRowValue(r,[H.value,H.total,"قيمة القسط","قيمه القسط","قيمة القسط الشهري","قيمة القسط من الشيت","المبلغ المستحق للقسط","مبلغ القسط"],key=>key.includes("قسط")&&(key.includes("قيمه")||key.includes("مبلغ")||key.includes("استحقاق"))&&!key.includes("متبقي"));
+   const remainingRaw=firstMatchingRowValue(r,[H.unpaid,"المبلغ غير مسدد","المبلغ الغير مسدد","المتبقي","المتبقى","المبلغ المتبقي","الرصيد المتبقي","المتبقي من القسط","متبقي القسط"],key=>key.includes("متبقي")||(key.includes("غير")&&key.includes("مسدد")));
+   const officerRaw=firstMatchingRowValue(r,[H.officer,"اسم الأخصائي","اسم الاخصائي","الأخصائي","الاخصائي","اسم المختص","المختص","مسؤول التحصيل"],key=>key.includes("اخصائي")||key.includes("مختص")||key.includes("مسؤول التحصيل"));
+   return {key:JSON.stringify([loanKey,installmentKey]),loanNumber:text(loanValue),installmentNumber:text(installmentValue),client,clientKey,dateKey,dateLabel,amount,index,installmentValue:text(installmentRaw)?num(installmentRaw):null,remaining:text(remainingRaw)?num(remainingRaw):null,officer:text(officerRaw)};
+ }
+ function firstMatchingRowValue(r,names,predicate){
+   const direct=first(r,names);if(text(direct))return direct;
+   for(const [key,value] of Object.entries(r||{})){if(text(value)&&predicate(normFast(key)))return value}
+   return "";
+ }
+ function collectionDifferenceSourceRow(item){
+   const loan=canonicalCollectionIdentityPart(item?.current?.loanNumber),installment=canonicalCollectionIdentityPart(item?.current?.installmentNumber);
+   if(!loan||!installment)return null;
+   return (Array.isArray(rows)?rows:[]).find(r=>canonicalCollectionIdentityPart(first(r,[H.loan,"رقم القرض","رقم القرض للعميل","كود القرض"]))===loan&&canonicalCollectionIdentityPart(first(r,[H.installment,"رقم القسط","رقم القسط المستحق"]))===installment)||null;
+ }
+ function collectionDifferenceDisplayData(item){
+   const current=item?.current||{},r=collectionDifferenceSourceRow(item);if(!r)return current;
+   const valueRaw=firstMatchingRowValue(r,[H.value,"قيمة القسط","قيمه القسط","قيمة القسط الشهري","قيمة القسط من الشيت","المبلغ المستحق للقسط","مبلغ القسط","مبلغ القسط الشهري"],key=>key.includes("قسط")&&(key.includes("قيمه")||key.includes("مبلغ")||key.includes("استحقاق"))&&!key.includes("متبقي"));
+   const remainingRaw=firstMatchingRowValue(r,[H.unpaid,"المبلغ غير مسدد","المبلغ الغير مسدد","المتبقي","المتبقى","المبلغ المتبقي","الرصيد المتبقي","المتبقي من القسط","متبقي القسط"],key=>key.includes("متبقي")||(key.includes("غير")&&key.includes("مسدد")));
+   const officerRaw=firstMatchingRowValue(r,[H.officer,"اسم الأخصائي","اسم الاخصائي","الأخصائي","الاخصائي","اسم المختص","المختص","مسؤول التحصيل"],key=>key.includes("اخصائي")||key.includes("مختص")||key.includes("مسؤول التحصيل"));
+   const group=(Array.isArray(groups)?groups:[]).find(g=>(g.items||[]).includes(r));
+   let remaining=String(remainingRaw??"").trim()!==""?num(remainingRaw):null;
+   if(remaining===null&&typeof dueRemainingForScreen==="function")remaining=dueRemainingForScreen(r);
+   const groupOfficer=group?.r?firstMatchingRowValue(group.r,[H.officer,"اسم الأخصائي","اسم الاخصائي","الأخصائي","الاخصائي"],key=>key.includes("اخصائي")||key.includes("مختص")):"";
+   return {...current,installmentValue:String(valueRaw??"").trim()!==""?num(valueRaw):(current.installmentValue??null),remaining:remaining??current.remaining??null,officer:text(officerRaw)||text(groupOfficer)||current.officer||"—"};
  }
  function preferInstallmentSnapshot(existing,candidate){
    if(!existing)return candidate;
@@ -14584,7 +14608,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
  }
  function exportCollectionDifferencesExcel(){
    const filter=activeDifferenceFilter(),items=filteredDifferenceItems(filter);if(!items.length)return alert("لا توجد مبالغ تحصيل جديدة ضمن التصنيف الحالي للتصدير.");if(typeof XLSX==="undefined")return alert("مكتبة Excel غير متاحة.");
-   const rows=items.map(item=>({"نوع التحصيل":item.type==="new"?"تحصيل جديد":"زيادة تحصيل","اسم العميل":item.current.client||"—","رقم القرض":item.current.loanNumber||"—","رقم القسط":item.current.installmentNumber||"—","تاريخ السداد":item.current.paymentDate||"تاريخ غير محدد","مبلغ التحصيل الجديد":Number(item.current.paid||0)}));
+   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return {"نوع التحصيل":item.type==="new"?"تحصيل جديد":"زيادة تحصيل","اسم العميل":current.client||"—","مبلغ التحصيل الجديد":Number(current.paid||0),"تاريخ السداد":current.paymentDate||"تاريخ غير محدد","رقم القسط":current.installmentNumber||"—","قيمة القسط":current.installmentValue??"—","المتبقي من القسط":current.remaining??"—","اسم الأخصائي":current.officer||"—"}});
    const c=differenceSummary(items),summary=[["ملخص فروقات التحصيل لكل قسط ضمن فترة الفلترة"],["فترة تاريخ السداد",collectionPaymentRangeLabel()],["التصنيف",differenceLabel(filter)],["إجمالي الزيادات والتحصيل الجديد",c.totalNewAmount],["عدد العملاء",c.customerCount],["أقساط بتحصيل جديد",c.new],["أقساط بها زيادة تحصيل",c.changed],["عدد الأقساط المصدرة",items.length],[],Object.keys(rows[0]),...rows.map(r=>Object.values(r))];
    const ws=XLSX.utils.aoa_to_sheet(summary),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"التحصيلات الجديدة");XLSX.writeFile(wb,`التحصيلات_الجديدة_${differenceLabel(filter)}_${new Date().toISOString().slice(0,10)}.xlsx`);
  }
@@ -14594,7 +14618,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const c=differenceSummary(items),dt=typeof reportDateTime==="function"?reportDateTime():{date:new Date().toLocaleDateString("ar-EG"),time:new Date().toLocaleTimeString("ar-EG")};
    const brand=typeof reportLogoHTML==="function"?reportLogoHTML():"<strong>جمعية المبادرة</strong>";
    const user=typeof reportUserName==="function"?reportUserName():"غير محدد";
-   const rows=items.map(item=>`<tr><td>${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td>${esc(item.current.client||"—")}</td><td class="collection-difference-details">${esc(fmtMoney(item.current.paid))}</td><td>${esc(item.current.paymentDate||"—")}</td><td>${esc(item.current.installmentNumber||"—")}</td><td>${item.current.installmentValue?esc(fmtMoney(item.current.installmentValue)):"—"}</td><td>${item.current.remaining?esc(fmtMoney(item.current.remaining)):"—"}</td><td>${esc(item.current.officer||"—")}</td></tr>`).join("");
+   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td>${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td>${esc(current.client||"—")}</td><td class="collection-difference-details">${esc(fmtMoney(current.paid))}</td><td>${esc(current.paymentDate||"—")}</td><td>${esc(current.installmentNumber||"—")}</td><td>${current.installmentValue!==null&&current.installmentValue!==undefined?esc(fmtMoney(current.installmentValue)):"—"}</td><td>${current.remaining!==null&&current.remaining!==undefined?esc(fmtMoney(current.remaining)):"—"}</td><td>${esc(current.officer||"—")}</td></tr>`}).join("");
    const layer=document.createElement("div");layer.id="collectionDifferencesPrintLayer";layer.dir="rtl";
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
@@ -14610,19 +14634,20 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      #collectionDifferencesPrintLayer .summary>div{border:1px solid #555;background:#f4f4f4;padding:5px 4px;text-align:center}
      #collectionDifferencesPrintLayer .summary small{display:block;margin-bottom:2px;font-size:8px;font-weight:700}
      #collectionDifferencesPrintLayer .summary b{display:block;font-size:11px;font-weight:900}
-     #collectionDifferencesPrintLayer table{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;background:#fff;font-size:9px;font-weight:800}
+     #collectionDifferencesPrintLayer table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;background:#fff;font-size:8.6px;font-weight:800}
      #collectionDifferencesPrintLayer thead{display:table-header-group}
      #collectionDifferencesPrintLayer tr{break-inside:avoid!important;page-break-inside:avoid!important}
-     #collectionDifferencesPrintLayer th,#collectionDifferencesPrintLayer td{border:1px solid #111;padding:7px 5px;text-align:center;vertical-align:middle;background:#fff;overflow-wrap:anywhere}
-     #collectionDifferencesPrintLayer th{background:#969eaa;font-size:9px;font-weight:900}
-     #collectionDifferencesPrintLayer th:nth-child(1){width:16%}#collectionDifferencesPrintLayer th:nth-child(2){width:23%}#collectionDifferencesPrintLayer th:nth-child(3){width:15%}#collectionDifferencesPrintLayer th:nth-child(4){width:12%}#collectionDifferencesPrintLayer th:nth-child(5){width:17%}#collectionDifferencesPrintLayer th:nth-child(6){width:17%}
+     #collectionDifferencesPrintLayer th,#collectionDifferencesPrintLayer td{border:1px solid #374151;padding:5px 3px;text-align:center;vertical-align:middle;background:#fff;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.3}
+     #collectionDifferencesPrintLayer th{background:#e5e7eb;color:#000;font-size:8.8px;font-weight:900;line-height:1.25}
+     #collectionDifferencesPrintLayer th:nth-child(1),#collectionDifferencesPrintLayer td:nth-child(1){width:12%}#collectionDifferencesPrintLayer th:nth-child(2),#collectionDifferencesPrintLayer td:nth-child(2){width:20%}#collectionDifferencesPrintLayer th:nth-child(3),#collectionDifferencesPrintLayer td:nth-child(3){width:12%}#collectionDifferencesPrintLayer th:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(4){width:12%}#collectionDifferencesPrintLayer th:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(5){width:9%}#collectionDifferencesPrintLayer th:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(6){width:12%}#collectionDifferencesPrintLayer th:nth-child(7),#collectionDifferencesPrintLayer td:nth-child(7){width:12%}#collectionDifferencesPrintLayer th:nth-child(8),#collectionDifferencesPrintLayer td:nth-child(8){width:11%}
+     #collectionDifferencesPrintLayer td.collection-difference-details{color:#8b0000!important;font-size:9px;font-weight:900}
      #collectionDifferencesPrintLayer .footer{display:flex;justify-content:space-between;gap:8px;margin-top:7px;padding-top:5px;border-top:1px solid #777;font-size:8px;font-weight:700}
      @media print{#collectionDifferencesPrintLayer{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important}}
    </style>
    <div class="report-head"><div class="brand">${brand}</div><div class="title">جمعية المبادرة — ملخص التحصيلات الجديدة</div><div class="generated">الفترة: ${esc(collectionPaymentRangeLabel())}<br>التصنيف: ${esc(differenceLabel(filter).replaceAll("_"," "))}</div></div>
    <div class="meta"><span>عدد العملاء: ${fmt(c.customerCount)}</span><span>عدد الأقساط المعروضة: ${fmt(items.length)}</span><span>تاريخ التقرير: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>
    <div class="summary"><div><small>إجمالي مبالغ التحصيل والزيادات</small><b>${esc(fmtMoney(c.totalNewAmount))}</b></div><div><small>عدد العملاء</small><b>${fmt(c.customerCount)}</b></div><div><small>أقساط بتحصيل جديد</small><b>${fmt(c.new)}</b></div><div><small>أقساط بها زيادة تحصيل</small><b>${fmt(c.changed)}</b></div></div>
-   <table><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>مبلغ التحصيل الجديد</th><th>تاريخ السداد</th><th>رقم القسط</th><th>قيمة القسط</th><th>المتبقي من القسط</th><th>اسم الأخصائي</th></tr></thead><tbody>${rows}</tbody></table>
+   <table><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>مبلغ التحصيل<br>الجديد</th><th>تاريخ السداد</th><th>رقم القسط</th><th>قيمة القسط</th><th>المتبقي من<br>القسط</th><th>اسم الأخصائي</th></tr></thead><tbody>${rows}</tbody></table>
    <div class="footer"><span>المستخدم: ${esc(user)}</span><span>التاريخ: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>`;
    return layer;
  }
@@ -14682,7 +14707,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    if(dateStatus)dateStatus.textContent=(dateRange.from||dateRange.to)?`تصفية مستقلة حسب تاريخ السداد: ${collectionPaymentRangeLabel()}`:"يعرض فروقات كل قسط منذ آخر رفع؛ غيّر نطاق تاريخ السداد لإعادة التصفية.";
    intro.textContent=d.error?"تعذر تجهيز ملخص التحصيل، بينما تم اعتماد الشيت الجديد بأمان.":`فترة المقارنة: ${collectionPaymentRangeLabel()} — مبالغ التحصيل الإضافية: ${fmtMoney(c.totalNewAmount)} عبر ${fmt(c.customerCount)} عميلًا.`;
    metrics.innerHTML=[["إجمالي الزيادات والتحصيل الجديد",fmtMoney(c.totalNewAmount),"new"],["عدد العملاء",fmt(c.customerCount),""],["أقساط بتحصيل جديد",fmt(c.new),"new"],["أقساط بها زيادة تحصيل",fmt(c.changed),"changed"]].map(x=>`<div class="collection-difference-metric ${x[2]}"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("");
-   tbody.innerHTML=list.length?list.map(item=>`<tr><td>${badge(item.type)}</td><td><button type="button" class="collection-difference-client-link" data-diff-loan="${esc(item.current?.loanNumber||"")}" data-diff-installment="${esc(item.current?.installmentNumber||"")}" data-diff-client="${esc(item.current?.client||"")}" onclick="openCollectionDifferenceClientProfile(this)">${esc(item.current?.client||"—")}</button></td><td class="collection-difference-details">${esc(fmtMoney(item.current?.paid||0))}</td><td>${esc(item.current?.paymentDate||"تاريخ غير محدد")}</td><td>${esc(item.current?.installmentNumber||"—")}</td><td>${item.current?.installmentValue?esc(fmtMoney(item.current.installmentValue)):"—"}</td><td>${item.current?.remaining?esc(fmtMoney(item.current.remaining)):"—"}</td><td>${esc(item.current?.officer||"—")}</td></tr>`).join(""):'<tr><td colspan="8" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
+   tbody.innerHTML=list.length?list.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td>${badge(item.type)}</td><td><button type="button" class="collection-difference-client-link" data-diff-loan="${esc(current.loanNumber||"")}" data-diff-installment="${esc(current.installmentNumber||"")}" data-diff-client="${esc(current.client||"")}" onclick="openCollectionDifferenceClientProfile(this)">${esc(current.client||"—")}</button></td><td class="collection-difference-details">${esc(fmtMoney(current.paid||0))}</td><td>${esc(current.paymentDate||"تاريخ غير محدد")}</td><td>${esc(current.installmentNumber||"—")}</td><td>${current.installmentValue!==null&&current.installmentValue!==undefined?esc(fmtMoney(current.installmentValue)):"—"}</td><td>${current.remaining!==null&&current.remaining!==undefined?esc(fmtMoney(current.remaining)):"—"}</td><td>${esc(current.officer||"—")}</td></tr>`}).join(""):'<tr><td colspan="8" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
    document.querySelectorAll("#collectionDifferencesPanel [data-diff-filter]").forEach(b=>b.classList.toggle("is-active",b.dataset.diffFilter===filter));
    if(body&&body.dataset.open==="1")body.hidden=false;
  }
