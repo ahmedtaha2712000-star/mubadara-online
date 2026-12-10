@@ -3870,7 +3870,7 @@ body.printing-risk-report .risk-print-table td:nth-child(15){
       <button type="button" class="light" id="collectionDifferenceClearDates">كل التواريخ</button>
       <span id="collectionDifferenceDateStatus" role="status" aria-live="polite">يعرض كل تواريخ السداد منذ آخر رفع.</span>
     </div>
-    <div class="collection-differences-table-wrap"><table class="collection-differences-table"><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>رقم القرض</th><th>رقم القسط</th><th>تاريخ السداد</th><th>مبلغ التحصيل الجديد</th></tr></thead><tbody id="collectionDifferencesBodyRows"></tbody></table></div>
+    <div class="collection-differences-table-wrap"><table class="collection-differences-table"><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>مبلغ التحصيل الجديد</th><th>تاريخ السداد</th><th>رقم القسط</th><th>قيمة القسط</th><th>المتبقي من القسط</th><th>اسم الأخصائي</th></tr></thead><tbody id="collectionDifferencesBodyRows"></tbody></table></div>
     <p class="collection-differences-note">تتم مطابقة كل قسط برقم القرض ورقم القسط. يظهر المسدد من صفر إلى موجب كتحصيل جديد، وتظهر الزيادة فقط عند ارتفاع المسدد؛ لا تُعرض القيم غير المتغيرة أو المنخفضة.</p>
   </div>
 </section>
@@ -14486,7 +14486,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const dateLabel=parsedDate?parsedDate.toLocaleDateString("ar-EG"):text(rawDate);
    const rawAmount=num(first(r,[H.paid,"المبلغ المدفوع","المبلغ المحصل","قيمة المسدد","المبلغ المسدد","المسدد","المدفوع","قيمة المدفوع"]));
    const amount=Math.round((Math.max(0,Number(rawAmount)||0)+Number.EPSILON)*100)/100;
-   return {key:JSON.stringify([loanKey,installmentKey]),loanNumber:text(loanValue),installmentNumber:text(installmentValue),client,clientKey,dateKey,dateLabel,amount,index};
+   return {key:JSON.stringify([loanKey,installmentKey]),loanNumber:text(loanValue),installmentNumber:text(installmentValue),client,clientKey,dateKey,dateLabel,amount,index,installmentValue:num(first(r,[H.value,H.total,"قيمة القسط","اجمالى المطلوب للقسط","إجمالي المطلوب للقسط"])),remaining:num(first(r,[H.unpaid,"المبلغ الغير مسدد","المبلغ غير المسدد","المتبقي من القسط","المبلغ المتبقي"])),officer:text(first(r,[H.officer,"اسم الأخصائي","الأخصائي","اسم الاخصائي"]))};
  }
  function preferInstallmentSnapshot(existing,candidate){
    if(!existing)return candidate;
@@ -14517,7 +14517,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      const isNew=!previousInstallment||previousPaid<=0.009;
      const delta=Math.round(((isNew?currentInstallment.amount:currentInstallment.amount-previousPaid)+Number.EPSILON)*100)/100;
      if(delta<=0.009)continue;
-     items.push({type:isNew?"new":"changed",current:{client:currentInstallment.client||"—",clientKey:currentInstallment.clientKey,loanNumber:currentInstallment.loanNumber,installmentNumber:currentInstallment.installmentNumber,paymentDate:currentInstallment.dateLabel||"تاريخ غير محدد",dateKey:currentInstallment.dateKey,paid:delta,previousPaid,totalPaid:currentInstallment.amount,previousPaymentDate:previousInstallment?.dateLabel||""},details:isNew?"تحصيل جديد على القسط مقارنة بالشيت السابق":"زيادة المسدد على القسط مقارنة بالشيت السابق"});
+     items.push({type:isNew?"new":"changed",current:{client:currentInstallment.client||"—",clientKey:currentInstallment.clientKey,loanNumber:currentInstallment.loanNumber,installmentNumber:currentInstallment.installmentNumber,paymentDate:currentInstallment.dateLabel||"تاريخ غير محدد",dateKey:currentInstallment.dateKey,paid:delta,installmentValue:currentInstallment.installmentValue||0,remaining:currentInstallment.remaining||0,officer:currentInstallment.officer||"—",previousPaid,totalPaid:currentInstallment.amount,previousPaymentDate:previousInstallment?.dateLabel||""},details:isNew?"تحصيل جديد على القسط مقارنة بالشيت السابق":"زيادة المسدد على القسط مقارنة بالشيت السابق"});
    }
    items.sort((a,b)=>String(a.current.dateKey).localeCompare(String(b.current.dateKey))||String(a.current.loanNumber).localeCompare(String(b.current.loanNumber),"ar")||String(a.current.installmentNumber).localeCompare(String(b.current.installmentNumber),"ar")||String(a.current.client).localeCompare(String(b.current.client),"ar"));
    const newCount=items.filter(x=>x.type==="new").length,changed=items.filter(x=>x.type==="changed").length;
@@ -14594,7 +14594,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const c=differenceSummary(items),dt=typeof reportDateTime==="function"?reportDateTime():{date:new Date().toLocaleDateString("ar-EG"),time:new Date().toLocaleTimeString("ar-EG")};
    const brand=typeof reportLogoHTML==="function"?reportLogoHTML():"<strong>جمعية المبادرة</strong>";
    const user=typeof reportUserName==="function"?reportUserName():"غير محدد";
-   const rows=items.map(item=>`<tr><td>${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td>${esc(item.current.client||"—")}</td><td>${esc(item.current.loanNumber||"—")}</td><td>${esc(item.current.installmentNumber||"—")}</td><td>${esc(item.current.paymentDate||"—")}</td><td>${esc(fmtMoney(item.current.paid))}</td></tr>`).join("");
+   const rows=items.map(item=>`<tr><td>${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td>${esc(item.current.client||"—")}</td><td class="collection-difference-details">${esc(fmtMoney(item.current.paid))}</td><td>${esc(item.current.paymentDate||"—")}</td><td>${esc(item.current.installmentNumber||"—")}</td><td>${item.current.installmentValue?esc(fmtMoney(item.current.installmentValue)):"—"}</td><td>${item.current.remaining?esc(fmtMoney(item.current.remaining)):"—"}</td><td>${esc(item.current.officer||"—")}</td></tr>`).join("");
    const layer=document.createElement("div");layer.id="collectionDifferencesPrintLayer";layer.dir="rtl";
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
@@ -14622,7 +14622,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    <div class="report-head"><div class="brand">${brand}</div><div class="title">جمعية المبادرة — ملخص التحصيلات الجديدة</div><div class="generated">الفترة: ${esc(collectionPaymentRangeLabel())}<br>التصنيف: ${esc(differenceLabel(filter).replaceAll("_"," "))}</div></div>
    <div class="meta"><span>عدد العملاء: ${fmt(c.customerCount)}</span><span>عدد الأقساط المعروضة: ${fmt(items.length)}</span><span>تاريخ التقرير: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>
    <div class="summary"><div><small>إجمالي مبالغ التحصيل والزيادات</small><b>${esc(fmtMoney(c.totalNewAmount))}</b></div><div><small>عدد العملاء</small><b>${fmt(c.customerCount)}</b></div><div><small>أقساط بتحصيل جديد</small><b>${fmt(c.new)}</b></div><div><small>أقساط بها زيادة تحصيل</small><b>${fmt(c.changed)}</b></div></div>
-   <table><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>رقم القرض</th><th>رقم القسط</th><th>تاريخ السداد</th><th>مبلغ التحصيل الجديد</th></tr></thead><tbody>${rows}</tbody></table>
+   <table><thead><tr><th>نوع التحصيل</th><th>اسم العميل</th><th>مبلغ التحصيل الجديد</th><th>تاريخ السداد</th><th>رقم القسط</th><th>قيمة القسط</th><th>المتبقي من القسط</th><th>اسم الأخصائي</th></tr></thead><tbody>${rows}</tbody></table>
    <div class="footer"><span>المستخدم: ${esc(user)}</span><span>التاريخ: ${esc(dt.date)}</span><span>الوقت: ${esc(dt.time)}</span></div>`;
    return layer;
  }
@@ -14682,10 +14682,19 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    if(dateStatus)dateStatus.textContent=(dateRange.from||dateRange.to)?`تصفية مستقلة حسب تاريخ السداد: ${collectionPaymentRangeLabel()}`:"يعرض فروقات كل قسط منذ آخر رفع؛ غيّر نطاق تاريخ السداد لإعادة التصفية.";
    intro.textContent=d.error?"تعذر تجهيز ملخص التحصيل، بينما تم اعتماد الشيت الجديد بأمان.":`فترة المقارنة: ${collectionPaymentRangeLabel()} — مبالغ التحصيل الإضافية: ${fmtMoney(c.totalNewAmount)} عبر ${fmt(c.customerCount)} عميلًا.`;
    metrics.innerHTML=[["إجمالي الزيادات والتحصيل الجديد",fmtMoney(c.totalNewAmount),"new"],["عدد العملاء",fmt(c.customerCount),""],["أقساط بتحصيل جديد",fmt(c.new),"new"],["أقساط بها زيادة تحصيل",fmt(c.changed),"changed"]].map(x=>`<div class="collection-difference-metric ${x[2]}"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("");
-   tbody.innerHTML=list.length?list.map(item=>`<tr><td>${badge(item.type)}</td><td>${esc(item.current?.client||"—")}</td><td>${esc(item.current?.loanNumber||"—")}</td><td>${esc(item.current?.installmentNumber||"—")}</td><td>${esc(item.current?.paymentDate||"تاريخ غير محدد")}</td><td class="collection-difference-details">${esc(fmtMoney(item.current?.paid||0))}</td></tr>`).join(""):'<tr><td colspan="6" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
+   tbody.innerHTML=list.length?list.map(item=>`<tr><td>${badge(item.type)}</td><td><button type="button" class="collection-difference-client-link" data-diff-loan="${esc(item.current?.loanNumber||"")}" data-diff-installment="${esc(item.current?.installmentNumber||"")}" data-diff-client="${esc(item.current?.client||"")}" onclick="openCollectionDifferenceClientProfile(this)">${esc(item.current?.client||"—")}</button></td><td class="collection-difference-details">${esc(fmtMoney(item.current?.paid||0))}</td><td>${esc(item.current?.paymentDate||"تاريخ غير محدد")}</td><td>${esc(item.current?.installmentNumber||"—")}</td><td>${item.current?.installmentValue?esc(fmtMoney(item.current.installmentValue)):"—"}</td><td>${item.current?.remaining?esc(fmtMoney(item.current.remaining)):"—"}</td><td>${esc(item.current?.officer||"—")}</td></tr>`).join(""):'<tr><td colspan="8" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
    document.querySelectorAll("#collectionDifferencesPanel [data-diff-filter]").forEach(b=>b.classList.toggle("is-active",b.dataset.diffFilter===filter));
    if(body&&body.dataset.open==="1")body.hidden=false;
  }
+  window.openCollectionDifferenceClientProfile=function(button){
+    const loan=text(button?.dataset?.diffLoan),installment=text(button?.dataset?.diffInstallment),client=text(button?.dataset?.diffClient);
+    if(!loan||!installment||typeof openCollectionClientProfile!=="function")return;
+    const row=(Array.isArray(rows)?rows:[]).find(r=>canonicalCollectionIdentityPart(first(r,[H.loan,"رقم القرض","رقم القرض للعميل","كود القرض"]))===canonicalCollectionIdentityPart(loan)&&canonicalCollectionIdentityPart(first(r,[H.installment,"رقم القسط","رقم القسط المستحق"]))===canonicalCollectionIdentityPart(installment)&&(!client||normFast(first(r,[H.client,"اسم العميل","العميل"]))===normFast(client)));
+    if(!row){alert("تعذر العثور على بيانات القرض لهذا العميل في الشيت الحالي.");return;}
+    const group=(Array.isArray(groups)?groups:[]).find(g=>(g.items||[]).includes(row));
+    if(!group){alert("تعذر فتح ملف العميل؛ لم يتم العثور على مجموعة القرض.");return;}
+    openCollectionClientProfile(0,[group]);
+  };
 	 window.renderCollectionDifferences=renderCollectionDifferences;
 	 window.compareCollectionSheetRows=compareCollectionSheetRows;
 	 window.storeCollectionDifferences=storeCollectionDifferences;
@@ -18302,7 +18311,7 @@ window.__seasonalFinalHotfixV5=true;
   }
  }
  function ensureLegacyTotals(){const root=document.getElementById('seasonalInstallments');if(!root||document.getElementById('seasonalDueCompat'))return;const box=document.createElement('div');box.id='seasonalDueCompat';box.hidden=true;box.innerHTML='<span id="seasonalFootTotal"></span><span id="seasonalFootPaid"></span><span id="seasonalFootRemaining"></span>';root.appendChild(box)}
- window.renderSeasonal=function(){if(busy)return;busy=true;try{ensureLegacyTotals();if(typeof original==='function')original.apply(this,arguments);renderSameDueTable()}finally{busy=false}};
+ let legacyInitialized=false;window.renderSeasonal=function(){if(busy)return;busy=true;try{ensureLegacyTotals();if(!legacyInitialized){legacyInitialized=true;if(typeof original==='function')original.apply(this,arguments)}renderSameDueTable()}finally{busy=false}};
  window.exportSeasonal=function(){if(typeof XLSX==='undefined')return alert('مكتبة Excel غير متاحة.');const table=document.querySelector('#seasonalInstallments table.risk-installments-table');if(!table)return alert('لا يوجد جدول لتصديره.');const header=table.querySelector('tr.due-specialist-screen-header-row'),headers=header?[...header.cells].map(c=>c.innerText.trim()):[...table.querySelectorAll('thead th')].map(c=>c.innerText.trim()),data=[...table.querySelectorAll('tbody tr[data-due-data-row="1"]')].map(r=>[...r.cells].map(c=>c.innerText.trim()));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers,...data]),'الأقساط الموسمية');XLSX.writeFile(wb,'الأقساط_الموسمية.xlsx')};
 })();
 </script>
@@ -18483,7 +18492,7 @@ window.__seasonalFinalHotfixV5=true;
  function updateOpenMenus(){menus.forEach((item,id)=>{if(item.open)renderMenu(id)})}
  function init(){
   if(!document.getElementById('seasonalInstallments'))return;
-  FILTERS.forEach(attachAutocomplete);DATE_IDS.forEach(attachDatePicker);
+  FILTERS.forEach(attachAutocomplete);
   const loanStatus=document.getElementById('seasonalStatus');if(loanStatus&&!window.__seasonalLoanStatusDefaultApplied){loanStatus.value='open';window.__seasonalLoanStatusDefaultApplied=true;}
   document.getElementById('seasonalInstallments')?.addEventListener('change',event=>{if(['seasonalStatus','seasonalView','seasonalSpecialistStatus','seasonalOfficer','seasonalFrom','seasonalTo'].includes(event.target?.id))setTimeout(updateOpenMenus,0)});
   document.getElementById('seasonalInstallments')?.addEventListener('input',event=>{if(DATE_IDS.includes(event.target?.id))setTimeout(updateOpenMenus,0)});
@@ -18705,3 +18714,12 @@ window.__seasonalFinalHotfixV5=true;
   window.__seasonalDateEditCommitOnly=true;
 })();
 </script>
+
+<style id="collection-difference-table-requested-format">
+#collectionDifferencesPanel .collection-differences-table{min-width:1240px!important;font-family:Arial,sans-serif!important;font-size:16px!important;color:#000!important}
+#collectionDifferencesPanel .collection-differences-table th,#collectionDifferencesPanel .collection-differences-table td{font-family:Arial,sans-serif!important;font-size:16px!important;font-weight:800!important;color:#000!important}
+#collectionDifferencesPanel .collection-differences-table th{font-weight:900!important}
+#collectionDifferencesPanel .collection-differences-table td.collection-difference-details{color:#8b0000!important;font-size:19px!important;font-weight:900!important}
+#collectionDifferencesPanel .collection-differences-table .collection-difference-client-link{appearance:none;border:0;background:transparent;padding:0;color:#000!important;font:inherit;font-weight:900!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#collectionDifferencesPanel .collection-differences-table .collection-difference-client-link:hover{color:#123b4b!important}
+</style>
