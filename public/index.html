@@ -18609,3 +18609,16 @@ window.__seasonalFinalHotfixV5=true;
 </style>
 
 
+
+<script id="seasonal-product-label-save-refresh">
+(function(){
+  const previousSave=window.saveSeasonalSettings;
+  if(typeof previousSave!=='function'||window.__seasonalProductLabelSaveRefresh)return;
+  window.saveSeasonalSettings=function(){
+    const result=previousSave.apply(this,arguments);
+    if(typeof window.renderSeasonal==='function')window.renderSeasonal();
+    return result;
+  };
+  window.__seasonalProductLabelSaveRefresh=true;
+})();
+</script>
