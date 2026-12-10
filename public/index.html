@@ -18610,15 +18610,32 @@ window.__seasonalFinalHotfixV5=true;
 
 
 
-<script id="seasonal-product-label-save-refresh">
+
+<script id="seasonal-selected-products-filter-refresh">
 (function(){
   const previousSave=window.saveSeasonalSettings;
-  if(typeof previousSave!=='function'||window.__seasonalProductLabelSaveRefresh)return;
+  if(typeof previousSave!=='function'||window.__seasonalSelectedProductsFilterRefresh)return;
+  const escapeHtml=function(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  function refreshProductFilter(){
+    const list=document.getElementById('seasonalProductList');
+    const input=document.getElementById('seasonalProduct');
+    const settings=document.querySelectorAll('#seasonalSettings .seasonal-setting');
+    if(!list||!input)return;
+    const previous=input.value;
+    const options=['<option value="جميع الأقساط الموسمية"></option>'];
+    settings.forEach(function(row){
+      const checked=row.querySelector('input[type="checkbox"]');
+      const name=row.querySelector('small');
+      if(checked&&checked.checked&&name){const value=name.textContent.trim();if(value)options.push('<option value="'+escapeHtml(value)+'"></option>')}
+    });
+    list.innerHTML=options.join('');
+    if(previous&&previous!=='جميع الأقساط الموسمية'&&!Array.from(list.options).some(function(option){return option.value===previous}))input.value='';
+  }
   window.saveSeasonalSettings=function(){
     const result=previousSave.apply(this,arguments);
-    if(typeof window.renderSeasonal==='function')window.renderSeasonal();
+    refreshProductFilter();
     return result;
   };
-  window.__seasonalProductLabelSaveRefresh=true;
+  window.__seasonalSelectedProductsFilterRefresh=true;
 })();
 </script>
