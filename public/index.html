@@ -18684,3 +18684,24 @@ window.__seasonalFinalHotfixV5=true;
   window.__seasonalDateFilterDebounce=true;
 })();
 </script>
+
+<script id="seasonal-date-edit-commit-only-v1">
+(function(){
+  const dateIds=new Set(['seasonalFrom','seasonalTo']);
+  let timer=null;
+  function commitRefresh(){clearTimeout(timer);timer=setTimeout(function(){if(typeof window.renderSeasonal==='function')window.renderSeasonal()},320)}
+  document.addEventListener('input',function(event){
+    if(!dateIds.has(event.target&&event.target.id))return;
+    event.stopImmediatePropagation();
+  },true);
+  document.addEventListener('change',function(event){
+    if(!dateIds.has(event.target&&event.target.id))return;
+    event.stopImmediatePropagation();
+    commitRefresh();
+  },true);
+  document.addEventListener('blur',function(event){
+    if(dateIds.has(event.target&&event.target.id))setTimeout(commitRefresh,0);
+  },true);
+  window.__seasonalDateEditCommitOnly=true;
+})();
+</script>
