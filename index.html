@@ -14648,6 +14648,16 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      #collectionDifferencesPrintLayer th:nth-child(1),#collectionDifferencesPrintLayer td:nth-child(1){width:12%}#collectionDifferencesPrintLayer th:nth-child(2),#collectionDifferencesPrintLayer td:nth-child(2){width:20%}#collectionDifferencesPrintLayer th:nth-child(3),#collectionDifferencesPrintLayer td:nth-child(3){width:12%}#collectionDifferencesPrintLayer th:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(4){width:12%}#collectionDifferencesPrintLayer th:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(5){width:9%}#collectionDifferencesPrintLayer th:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(6){width:12%}#collectionDifferencesPrintLayer th:nth-child(7),#collectionDifferencesPrintLayer td:nth-child(7){width:12%}#collectionDifferencesPrintLayer th:nth-child(8),#collectionDifferencesPrintLayer td:nth-child(8){width:11%}
      #collectionDifferencesPrintLayer td.collection-difference-details{color:#8b0000!important;font-family:Arial,Tahoma,sans-serif!important;font-size:16px;font-weight:900;line-height:1.25}
      #collectionDifferencesPrintLayer .footer{display:flex;justify-content:space-between;gap:8px;margin-top:7px;padding-top:5px;border-top:1px solid #777;font-size:8px;font-weight:700}
+     /* قيم نهائية مقصودة: ترد بعد التعريفات الأساسية لتمنع إعادة ضبط الأحجام القديمة. */
+     #collectionDifferencesPrintLayer,#collectionDifferencesPrintLayer *{font-family:Arial,Tahoma,sans-serif!important}
+     #collectionDifferencesPrintLayer .meta{font-size:12px!important;font-weight:900!important;padding:8px!important}
+     #collectionDifferencesPrintLayer .summary>div{padding:9px 7px!important;min-height:64px!important}
+     #collectionDifferencesPrintLayer .summary small{font-size:13px!important;font-weight:900!important;line-height:1.4!important}
+     #collectionDifferencesPrintLayer .summary b{font-size:22px!important;font-weight:900!important;line-height:1.3!important}
+     #collectionDifferencesPrintLayer table{font-size:11px!important}
+     #collectionDifferencesPrintLayer th{font-size:11px!important}
+     #collectionDifferencesPrintLayer td{font-size:10.5px!important}
+     #collectionDifferencesPrintLayer td.collection-difference-details{font-size:20px!important;font-weight:900!important;color:#8b0000!important;line-height:1.25!important}
      @media print{#collectionDifferencesPrintLayer{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important}}
    </style>
    <div class="report-head"><div class="brand">${brand}</div><div class="title">جمعية المبادرة — ملخص التحصيلات الجديدة</div><div class="generated">الفترة: ${esc(collectionPaymentRangeLabel())}<br>التصنيف: ${esc(differenceLabel(filter).replaceAll("_"," "))}</div></div>
