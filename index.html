@@ -18658,3 +18658,36 @@ window.__seasonalFinalHotfixV5=true;
   window.__seasonalSettingsFromExcelProductColumn=true;
 })();
 </script>
+
+<script id="seasonal-search-lightweight-v1">
+(function(){
+  const mainSearchIds=new Set(['seasonalClient','seasonalAddress','seasonalQuickSearch']);
+  let activeInput='',mainTimer=null,settingsTimer=null;
+  document.addEventListener('input',function(event){
+    const id=event.target&&event.target.id;
+    if(id==='seasonalSearch'||mainSearchIds.has(id))activeInput=id;
+    setTimeout(function(){if(activeInput===id)activeInput=''},0);
+  },true);
+  const oldSettings=window.renderSeasonalSettings;
+  if(typeof oldSettings==='function')window.renderSeasonalSettings=function(){
+    const args=arguments,context=this;
+    if(activeInput==='seasonalSearch'){
+      clearTimeout(settingsTimer);
+      settingsTimer=setTimeout(function(){oldSettings.apply(context,args)},220);
+      return;
+    }
+    return oldSettings.apply(context,args);
+  };
+  const oldRender=window.renderSeasonal;
+  if(typeof oldRender==='function')window.renderSeasonal=function(){
+    const args=arguments,context=this;
+    if(mainSearchIds.has(activeInput)){
+      clearTimeout(mainTimer);
+      mainTimer=setTimeout(function(){oldRender.apply(context,args)},220);
+      return;
+    }
+    return oldRender.apply(context,args);
+  };
+  window.__seasonalSearchLightweight=true;
+})();
+</script>
