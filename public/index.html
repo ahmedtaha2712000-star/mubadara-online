@@ -18639,3 +18639,22 @@ window.__seasonalFinalHotfixV5=true;
   window.__seasonalSelectedProductsFilterRefresh=true;
 })();
 </script>
+
+<script id="seasonal-settings-from-excel-product-column-v2">
+(function(){
+  'use strict';
+  const KEY='seasonal-manual-products-v2', ALL='جميع الأقساط الموسمية';
+  const norm=function(value){return String(value==null?'':value).trim().toLocaleLowerCase('ar-EG').replace(/[أإآ]/g,'ا').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)}).replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)}).replace(/[\u200f\u200e\u00a0]/g,' ').replace(/\s+/g,' ')};
+  const esc=function(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){return {}}}
+  function excelRows(){if(typeof rows!=='undefined'&&Array.isArray(rows)&&rows.length)return rows;if(Array.isArray(window.rows)&&window.rows.length)return window.rows;const source=Array.isArray(window.groups)?window.groups:(typeof groups!=='undefined'&&Array.isArray(groups)?groups:[]),out=[];source.forEach(function(group){(group.items||[group.r]).filter(Boolean).forEach(function(row){out.push(row)})});return out}
+  function products(){const unique=new Map();excelRows().forEach(function(row){let name='';try{name=String(getAny(row,['اسم المنتج'])||get(row,'product')||getAny(row,['نوع المنتج','المنتج','نوع التمويل'])||'').trim()}catch(_){try{name=String(getAny(row,['اسم المنتج'])||'').trim()}catch(__){}}const key=norm(name);if(name&&key&&!unique.has(key))unique.set(key,name)});return Array.from(unique.entries()).sort(function(a,b){return a[1].localeCompare(b[1],'ar')})}
+  function refreshProductFilter(){const list=document.getElementById('seasonalProductList'),input=document.getElementById('seasonalProduct');if(!list||!input)return;const cfg=load(),previous=input.value,options=['<option value="'+ALL+'"></option>'];products().forEach(function(item){if(cfg[item[0]])options.push('<option value="'+esc(item[1])+'"></option>')});list.innerHTML=options.join('');if(previous&&previous!==ALL&&!Array.from(list.options).some(function(option){return norm(option.value)===norm(previous)}))input.value=''}
+  function renderSettings(){const box=document.getElementById('seasonalSettings');if(!box)return;const cfg=load(),query=norm(document.getElementById('seasonalSearch')?.value||'');const items=products().filter(function(item){return !query||norm(item[1]).includes(query)});box.innerHTML=items.map(function(item){const key=item[0],name=item[1];return '<div class="seasonal-setting" data-k="'+esc(key)+'"><input type="checkbox"'+(cfg[key]?' checked':'')+'><input type="text" value="'+esc(cfg[key]||name)+'"><small>'+esc(name)+'</small><button type="button" class="light" onclick="deleteSeasonal(\''+encodeURIComponent(key)+'\')">إلغاء التصنيف</button></div>'}).join('')||'<p class="sub">لا توجد أسماء منتجات في عمود «اسم المنتج» ببيانات Excel الحالية.</p>'}
+  window.renderSeasonalSettings=renderSettings;
+  window.seasonalAll=function(flag){const cfg=load();products().forEach(function(item){if(flag)cfg[item[0]]=cfg[item[0]]||item[1];else delete cfg[item[0]]});localStorage.setItem(KEY,JSON.stringify(cfg));renderSettings();refreshProductFilter()};
+  window.deleteSeasonal=function(key){const cfg=load();delete cfg[decodeURIComponent(key)];localStorage.setItem(KEY,JSON.stringify(cfg));renderSettings();refreshProductFilter()};
+  window.saveSeasonalSettings=function(){const cfg=load();document.querySelectorAll('#seasonalSettings .seasonal-setting').forEach(function(row){const key=row.dataset.k,checkbox=row.querySelector('input[type="checkbox"]'),label=row.querySelector('input[type="text"]'),name=row.querySelector('small')?.textContent.trim();if(!key||!checkbox)return;if(checkbox.checked)cfg[key]=(label?.value||'').trim()||name||key;else delete cfg[key]});localStorage.setItem(KEY,JSON.stringify(cfg));document.getElementById('seasonalModal')?.classList.remove('show');refreshProductFilter();if(window.__seasonalDueMode&&typeof window.renderDueInstallments==='function')window.renderDueInstallments()};
+  window.__seasonalSettingsFromExcelProductColumn=true;
+})();
+</script>
