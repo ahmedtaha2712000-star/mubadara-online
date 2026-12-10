@@ -14588,8 +14588,9 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
  }
  function fmt(v){return Number(v||0).toLocaleString("ar-EG")}
  function fmtMoney(v){return Number(v||0).toLocaleString("ar-EG",{maximumFractionDigits:2})}
- function collectionDifferenceWesternDigits(value){return String(value??"").replace(/[٠-٩۰-۹]/g,d=>d>="۰"?String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)):String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))}
- function collectionDifferenceNumber(value){return Number(value||0).toLocaleString("en-US",{useGrouping:false,maximumFractionDigits:2})}
+	 function collectionDifferenceWesternDigits(value){return String(value??"").replace(/[٠-٩۰-۹]/g,d=>d>="۰"?String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)):String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))}
+	 function collectionDifferenceNumber(value){return Number(value||0).toLocaleString("en-US",{useGrouping:false,maximumFractionDigits:2})}
+	 function collectionDifferenceDate(dateKey,value){const raw=collectionDifferenceWesternDigits(dateKey||value||"").trim(),m=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${m[1]}/${m[2].padStart(2,"0")}/${m[3].padStart(2,"0")}`;const d=new Date(value||raw);return Number.isNaN(d.getTime())?(raw||"—"):`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`}
  function badge(type){return type==="new"?'<span class="collection-difference-badge new">تحصيل جديد</span>':'<span class="collection-difference-badge changed">زيادة تحصيل</span>'}
  function activeDifferenceFilter(){return document.querySelector("#collectionDifferencesPanel [data-diff-filter].is-active")?.dataset.diffFilter||"all"}
  function differenceLabel(filter){return filter==="new"?"تحصيل_جديد":filter==="changed"?"زيادة_تحصيل":"كل_التحصيلات_الجديدة"}
@@ -14628,7 +14629,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const c=differenceSummary(items),dt=typeof reportDateTime==="function"?reportDateTime():{date:new Date().toLocaleDateString("ar-EG"),time:new Date().toLocaleTimeString("ar-EG")};
    const brand=typeof reportLogoHTML==="function"?reportLogoHTML():"<strong>جمعية المبادرة</strong>";
    const user=typeof reportUserName==="function"?reportUserName():"غير محدد";
-   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td dir="auto">${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td dir="auto">${esc(current.client||"—")}</td><td dir="ltr" class="collection-difference-details">${esc(reportNumber(current.paid))}</td><td dir="ltr">${esc(current.paymentDate||"—")}</td><td dir="ltr">${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td dir="ltr">${current.installmentValue!==null&&current.installmentValue!==undefined?esc(reportNumber(current.installmentValue)):"—"}</td><td dir="ltr">${current.remaining!==null&&current.remaining!==undefined?esc(reportNumber(current.remaining)):"—"}</td><td dir="auto">${esc(current.officer||"—")}</td></tr>`}).join("");
+	   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td dir="auto">${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td dir="auto">${esc(current.client||"—")}</td><td dir="ltr" class="collection-difference-details">${esc(reportNumber(current.paid))}</td><td dir="ltr">${esc(collectionDifferenceDate(current.dateKey,current.paymentDate))}</td><td dir="ltr">${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td dir="ltr">${current.installmentValue!==null&&current.installmentValue!==undefined?esc(reportNumber(current.installmentValue)):"—"}</td><td dir="ltr">${current.remaining!==null&&current.remaining!==undefined?esc(reportNumber(current.remaining)):"—"}</td><td dir="auto">${esc(current.officer||"—")}</td></tr>`}).join("");
    const layer=document.createElement("div");layer.id="collectionDifferencesPrintLayer";layer.dir="rtl";
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
@@ -14667,8 +14668,8 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      #collectionDifferencesPrintLayer table{font-size:11px!important}
      #collectionDifferencesPrintLayer th{font-size:11px!important}
      #collectionDifferencesPrintLayer td{font-size:12.5px!important}
-     #collectionDifferencesPrintLayer td:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(7){font-size:14px!important;font-weight:900!important}
-     #collectionDifferencesPrintLayer td.collection-difference-details{font-size:20px!important;font-weight:900!important;color:#8b0000!important;line-height:1.25!important}
+	     #collectionDifferencesPrintLayer td:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(7){font-size:16px!important;font-weight:900!important}
+	     #collectionDifferencesPrintLayer td.collection-difference-details{font-size:22px!important;font-weight:900!important;color:#8b0000!important;line-height:1.25!important}
      @media print{#collectionDifferencesPrintLayer{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important}}
    </style>
    <div class="report-head"><div class="brand">${brand}</div><div class="title">جمعية المبادرة — ملخص التحصيلات الجديدة</div><div class="generated">الفترة: ${esc(collectionPaymentRangeLabel())}<br>التصنيف: ${esc(differenceLabel(filter).replaceAll("_"," "))}</div></div>
@@ -14688,23 +14689,24 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    window.addEventListener("afterprint",cleanup,{once:true});requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{try{window.print()}catch(e){cleanup();alert("تعذرت طباعة ملخص التحصيلات الجديدة.")}},150)));setTimeout(cleanup,60000);
  }
 	 async function exportCollectionDifferencesPDF(){
-	   printCollectionDifferences();
+	   const filename=collectionDifferencesPdfFilename();try{const blob=await makeCollectionDifferencesPdfBlob();if(blob)downloadCollectionDifferencesBlob(blob,filename)}catch(error){console.error("Collection PDF generation failed:",error);alert("تعذر إنشاء ملف PDF. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.")}
 	 }
  function collectionDifferencesPdfFilename(){return `التحصيلات_الجديدة_${new Date().toISOString().slice(0,10)}.pdf`}
  function downloadCollectionDifferencesBlob(blob,filename){
    const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;link.style.display="none";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
  }
- async function makeCollectionDifferencesPdfBlob(){
-   const layer=buildCollectionDifferencesReportLayer();if(!layer)return null;
-   const filename=collectionDifferencesPdfFilename();
-   try{
-     layer.style.setProperty("position","static","important");layer.style.setProperty("left","auto","important");layer.style.setProperty("top","auto","important");layer.style.setProperty("width","1120px","important");layer.style.setProperty("max-width","100%","important");layer.style.setProperty("visibility","visible","important");layer.style.setProperty("opacity","1","important");
-     const css=[...document.querySelectorAll("style")].map(style=>style.textContent||"").join("\n");
-     const response=await fetch("/api/generate-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({html:layer.outerHTML,css,filename,reportType:"collection-report"})});
-     if(!response.ok){let detail="";try{detail=await response.text()}catch(e){}throw new Error(`PDF API ${response.status}: ${detail}`)}
-     const blob=await response.blob();if(!(blob instanceof Blob)||blob.size<100)throw new Error("لم يُرجع خادم PDF ملفًا صالحًا.");return blob;
-   }finally{layer.remove()}
- }
+	 async function makeCollectionDifferencesPdfBlob(){
+	   const layer=buildCollectionDifferencesReportLayer();if(!layer)return null;
+	   if(typeof html2pdf!=="function"){layer.remove();throw new Error("html2pdf library is unavailable")}
+	   const runtimeStyle=document.createElement("style");runtimeStyle.id="collectionDifferencesPdfRuntimeStyle";runtimeStyle.textContent="body.collection-differences-pdf-building{background:#fff!important}body.collection-differences-pdf-building #collectionDifferencesPrintLayer{display:block!important;position:static!important;width:900px!important;max-width:900px!important;margin:0 auto!important;visibility:visible!important;opacity:1!important}body.collection-differences-pdf-building #collectionDifferencesPrintLayer,body.collection-differences-pdf-building #collectionDifferencesPrintLayer *{visibility:visible!important;opacity:1!important}";
+	   try{
+	     layer.style.setProperty("position","static","important");layer.style.setProperty("left","auto","important");layer.style.setProperty("top","auto","important");layer.style.setProperty("width","900px","important");layer.style.setProperty("max-width","900px","important");layer.style.setProperty("margin","0 auto","important");layer.style.setProperty("visibility","visible","important");layer.style.setProperty("opacity","1","important");
+	     document.head.appendChild(runtimeStyle);document.body.insertBefore(layer,document.body.firstChild);document.body.classList.add("collection-differences-pdf-building");
+	     if(document.fonts?.ready)await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+	     const dataUri=await html2pdf().set({margin:5,image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#fff",foreignObjectRendering:true,windowWidth:1200},jsPDF:{unit:"mm",format:"a4",orientation:"landscape",compress:true},pagebreak:{mode:["css","legacy"]}}).from(layer).outputPdf("datauristring");
+	     if(typeof dataUri!=="string"||!dataUri.includes(";base64,"))throw new Error("لم يُنشأ PDF صالح من المتصفح.");const rawBlob=await(await fetch(dataUri)).blob(),blob=new Blob([rawBlob],{type:"application/pdf"});if(blob.size<100)throw new Error("ملف PDF الناتج غير صالح.");return blob;
+	   }finally{document.body.classList.remove("collection-differences-pdf-building");runtimeStyle.remove();layer.remove()}
+	 }
  async function runCollectionDifferencesPdfAction(action){
    const filename=collectionDifferencesPdfFilename();let pendingWindow=null;
    if(action==="open"){try{pendingWindow=window.open("about:blank","_blank")}catch(e){}}
@@ -14740,9 +14742,9 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    if(toggleButton){toggleButton.textContent="عرض ملخص التحصيل الجديد";toggleButton.disabled=false}
    const periodItems=filteredDifferenceItems("all"),c=differenceSummary(periodItems),list=filteredDifferenceItems(filter),dateStatus=document.getElementById("collectionDifferenceDateStatus"),dateRange=selectedCollectionPaymentRange();
    if(dateStatus)dateStatus.textContent=(dateRange.from||dateRange.to)?`تصفية مستقلة حسب تاريخ السداد: ${collectionPaymentRangeLabel()}`:"يعرض فروقات كل قسط منذ آخر رفع؛ غيّر نطاق تاريخ السداد لإعادة التصفية.";
-   intro.textContent=d.error?"تعذر تجهيز ملخص التحصيل، بينما تم اعتماد الشيت الجديد بأمان.":`فترة المقارنة: ${collectionPaymentRangeLabel()} — مبالغ التحصيل الإضافية: ${fmtMoney(c.totalNewAmount)} عبر ${fmt(c.customerCount)} عميلًا.`;
-   metrics.innerHTML=[["إجمالي الزيادات والتحصيل الجديد",fmtMoney(c.totalNewAmount),"new"],["عدد العملاء",fmt(c.customerCount),""],["أقساط بتحصيل جديد",fmt(c.new),"new"],["أقساط بها زيادة تحصيل",fmt(c.changed),"changed"]].map(x=>`<div class="collection-difference-metric ${x[2]}"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("");
-   tbody.innerHTML=list.length?list.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td>${badge(item.type)}</td><td><button type="button" class="collection-difference-client-link" data-diff-loan="${esc(current.loanNumber||"")}" data-diff-installment="${esc(current.installmentNumber||"")}" data-diff-client="${esc(current.client||"")}" onclick="openCollectionDifferenceClientProfile(this)">${esc(current.client||"—")}</button></td><td class="collection-difference-details">${esc(collectionDifferenceNumber(current.paid||0))}</td><td>${esc(collectionDifferenceWesternDigits(current.paymentDate||"تاريخ غير محدد"))}</td><td>${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td>${current.installmentValue!==null&&current.installmentValue!==undefined?esc(collectionDifferenceNumber(current.installmentValue)):"—"}</td><td>${current.remaining!==null&&current.remaining!==undefined?esc(collectionDifferenceNumber(current.remaining)):"—"}</td><td>${esc(current.officer||"—")}</td></tr>`}).join(""):'<tr><td colspan="8" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
+	   intro.textContent=d.error?"تعذر تجهيز ملخص التحصيل، بينما تم اعتماد الشيت الجديد بأمان.":`فترة المقارنة: ${collectionPaymentRangeLabel()} — مبالغ التحصيل الإضافية: ${collectionDifferenceNumber(c.totalNewAmount)} عبر ${collectionDifferenceNumber(c.customerCount)} عميلًا.`;
+	   metrics.innerHTML=[["إجمالي الزيادات والتحصيل الجديد",collectionDifferenceNumber(c.totalNewAmount),"new"],["عدد العملاء",collectionDifferenceNumber(c.customerCount),""],["أقساط بتحصيل جديد",collectionDifferenceNumber(c.new),"new"],["أقساط بها زيادة تحصيل",collectionDifferenceNumber(c.changed),"changed"]].map(x=>`<div class="collection-difference-metric ${x[2]}"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("");
+	   tbody.innerHTML=list.length?list.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td>${badge(item.type)}</td><td><button type="button" class="collection-difference-client-link" data-diff-loan="${esc(current.loanNumber||"")}" data-diff-installment="${esc(current.installmentNumber||"")}" data-diff-client="${esc(current.client||"")}" onclick="openCollectionDifferenceClientProfile(this)">${esc(current.client||"—")}</button></td><td class="collection-difference-details">${esc(collectionDifferenceNumber(current.paid||0))}</td><td>${esc(collectionDifferenceDate(current.dateKey,current.paymentDate||"تاريخ غير محدد"))}</td><td>${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td>${current.installmentValue!==null&&current.installmentValue!==undefined?esc(collectionDifferenceNumber(current.installmentValue)):"—"}</td><td>${current.remaining!==null&&current.remaining!==undefined?esc(collectionDifferenceNumber(current.remaining)):"—"}</td><td>${esc(current.officer||"—")}</td></tr>`}).join(""):'<tr><td colspan="8" style="text-align:center;padding:22px;color:#71828a">لا توجد تحصيلات جديدة أو زيادات على الأقساط ضمن نطاق التاريخ والتصنيف الحالي.</td></tr>';
    document.querySelectorAll("#collectionDifferencesPanel [data-diff-filter]").forEach(b=>b.classList.toggle("is-active",b.dataset.diffFilter===filter));
    if(body&&body.dataset.open==="1")body.hidden=false;
  }
@@ -18780,6 +18782,8 @@ window.__seasonalFinalHotfixV5=true;
 #collectionDifferencesPanel .collection-differences-table th,#collectionDifferencesPanel .collection-differences-table td{font-family:Arial,sans-serif!important;font-size:16px!important;font-weight:800!important;color:#000!important}
 #collectionDifferencesPanel .collection-differences-table th{font-weight:900!important}
 #collectionDifferencesPanel .collection-differences-table td.collection-difference-details{color:#8b0000!important;font-size:19px!important;font-weight:900!important}
+#collectionDifferencesPanel .collection-differences-table td:nth-child(4),#collectionDifferencesPanel .collection-differences-table td:nth-child(5),#collectionDifferencesPanel .collection-differences-table td:nth-child(6),#collectionDifferencesPanel .collection-differences-table td:nth-child(7){font-size:19px!important;font-weight:900!important}
+#collectionDifferencesPanel .collection-differences-table td.collection-difference-details{font-size:22px!important}
 #collectionDifferencesPanel .collection-differences-table .collection-difference-client-link{appearance:none;border:0;background:transparent;padding:0;color:#000!important;font:inherit;font-weight:900!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #collectionDifferencesPanel .collection-differences-table .collection-difference-client-link:hover{color:#123b4b!important}
 </style>
