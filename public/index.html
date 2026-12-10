@@ -14623,7 +14623,12 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
      @page{size:A4 landscape;margin:8mm}
-     #collectionDifferencesPrintLayer,#collectionDifferencesPrintLayer *{box-sizing:border-box;color:#000;text-shadow:none!important;-webkit-text-stroke:0!important;filter:none!important}
+     #collectionDifferencesPrintLayer,#collectionDifferencesPrintLayer *{box-sizing:border-box;color:#000;font-family:Arial,Tahoma,sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important;filter:none!important}
+     #collectionDifferencesPrintLayer .meta{font-family:Arial,Tahoma,sans-serif!important;font-size:11px;font-weight:900;gap:6px 22px;padding:7px;margin-bottom:9px}
+     #collectionDifferencesPrintLayer .summary{gap:7px;margin-bottom:10px}
+     #collectionDifferencesPrintLayer .summary>div{padding:8px 6px;min-height:56px}
+     #collectionDifferencesPrintLayer .summary small{font-family:Arial,Tahoma,sans-serif!important;font-size:11px;font-weight:900;line-height:1.35}
+     #collectionDifferencesPrintLayer .summary b{font-family:Arial,Tahoma,sans-serif!important;font-size:18px;font-weight:900;line-height:1.25}
      #collectionDifferencesPrintLayer .report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 7px;margin-bottom:8px;border-bottom:2px solid #111}
      #collectionDifferencesPrintLayer .brand{display:flex;align-items:center;gap:8px;min-width:180px;font-size:14px;font-weight:900}
      #collectionDifferencesPrintLayer .brand img{width:38px;height:38px;object-fit:contain}
@@ -14634,13 +14639,14 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
      #collectionDifferencesPrintLayer .summary>div{border:1px solid #555;background:#f4f4f4;padding:5px 4px;text-align:center}
      #collectionDifferencesPrintLayer .summary small{display:block;margin-bottom:2px;font-size:8px;font-weight:700}
      #collectionDifferencesPrintLayer .summary b{display:block;font-size:11px;font-weight:900}
-     #collectionDifferencesPrintLayer table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;background:#fff;font-size:8.6px;font-weight:800}
+     #collectionDifferencesPrintLayer table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;background:#fff;font-family:Arial,Tahoma,sans-serif!important;font-size:10px;font-weight:800}
      #collectionDifferencesPrintLayer thead{display:table-header-group}
      #collectionDifferencesPrintLayer tr{break-inside:avoid!important;page-break-inside:avoid!important}
      #collectionDifferencesPrintLayer th,#collectionDifferencesPrintLayer td{border:1px solid #374151;padding:5px 3px;text-align:center;vertical-align:middle;background:#fff;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.3}
-     #collectionDifferencesPrintLayer th{background:#e5e7eb;color:#000;font-size:8.8px;font-weight:900;line-height:1.25}
+     #collectionDifferencesPrintLayer th{background:#e5e7eb;color:#000;font-family:Arial,Tahoma,sans-serif!important;font-size:10px;font-weight:900;line-height:1.3}
+     #collectionDifferencesPrintLayer td{font-family:Arial,Tahoma,sans-serif!important;font-size:9.5px}
      #collectionDifferencesPrintLayer th:nth-child(1),#collectionDifferencesPrintLayer td:nth-child(1){width:12%}#collectionDifferencesPrintLayer th:nth-child(2),#collectionDifferencesPrintLayer td:nth-child(2){width:20%}#collectionDifferencesPrintLayer th:nth-child(3),#collectionDifferencesPrintLayer td:nth-child(3){width:12%}#collectionDifferencesPrintLayer th:nth-child(4),#collectionDifferencesPrintLayer td:nth-child(4){width:12%}#collectionDifferencesPrintLayer th:nth-child(5),#collectionDifferencesPrintLayer td:nth-child(5){width:9%}#collectionDifferencesPrintLayer th:nth-child(6),#collectionDifferencesPrintLayer td:nth-child(6){width:12%}#collectionDifferencesPrintLayer th:nth-child(7),#collectionDifferencesPrintLayer td:nth-child(7){width:12%}#collectionDifferencesPrintLayer th:nth-child(8),#collectionDifferencesPrintLayer td:nth-child(8){width:11%}
-     #collectionDifferencesPrintLayer td.collection-difference-details{color:#8b0000!important;font-size:9px;font-weight:900}
+     #collectionDifferencesPrintLayer td.collection-difference-details{color:#8b0000!important;font-family:Arial,Tahoma,sans-serif!important;font-size:16px;font-weight:900;line-height:1.25}
      #collectionDifferencesPrintLayer .footer{display:flex;justify-content:space-between;gap:8px;margin-top:7px;padding-top:5px;border-top:1px solid #777;font-size:8px;font-weight:700}
      @media print{#collectionDifferencesPrintLayer{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important}}
    </style>
