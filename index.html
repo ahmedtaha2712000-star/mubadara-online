@@ -8185,7 +8185,7 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
       page.style.setProperty("break-before",index>0?"page":"auto","important");
     });
   }
-  layer.querySelectorAll("table").forEach(table=>{if(isCollectionDifferencesPDF)return;table.style.width="100%";table.style.maxWidth="100%";table.style.minWidth="0";table.style.tableLayout="fixed";table.style.overflow="visible";table.style.direction="rtl";table.querySelectorAll("thead").forEach(t=>{t.style.display="table-header-group";t.style.position="static";t.style.breakInside="avoid";t.style.pageBreakInside="avoid";t.style.cssText+=";display:table-header-group!important;page-break-inside:avoid!important;break-inside:avoid!important;"});table.querySelectorAll("th,td").forEach((cell,index)=>{cell.style.maxWidth="none";cell.style.minWidth="0";cell.style.overflow="hidden";cell.style.overflowWrap="anywhere";cell.style.wordBreak="break-word";cell.style.whiteSpace="normal";cell.style.setProperty("font-size",isDuePDF?(index<14?(cell.tagName==="TH"?"12px":"13px"):(index>=14&&index<=17)?(cell.tagName==="TH"?"12px":"8.5px"):"8.5px"):(isRiskPDF||isDuePDF)?"8.5px":"8.8px","important");cell.style.setProperty("line-height",isDuePDF?"1.12":"1.22","important");cell.style.setProperty("padding",isDuePDF||isRiskPDF?"3px 2px":"2px 1px","important");cell.style.setProperty("min-height",isDuePDF?"28px":"0","important");cell.style.setProperty("height",isDuePDF?"82px":"auto","important");cell.style.setProperty("font-weight",isDuePDF?(index<14?"800":index===14?"400":"400"): "400","important");cell.style.setProperty("vertical-align","middle","important");cell.style.textShadow="none";cell.style.webkitTextStroke="0";cell.style.filter="none";cell.style.setProperty("color","#000","important");
+  layer.querySelectorAll("table").forEach(table=>{if(isCollectionDifferencesPDF)return;table.style.width="100%";table.style.maxWidth="100%";table.style.minWidth="0";table.style.tableLayout="fixed";table.style.overflow="visible";table.style.direction="rtl";table.querySelectorAll("thead").forEach(t=>{t.style.display="table-header-group";t.style.position="static";t.style.breakInside="avoid";t.style.pageBreakInside="avoid";t.style.cssText+=";display:table-header-group!important;page-break-inside:avoid!important;break-inside:avoid!important;"});table.querySelectorAll("th,td").forEach((cell,index)=>{cell.style.maxWidth="none";cell.style.minWidth="0";cell.style.overflow="hidden";cell.style.overflowWrap="anywhere";cell.style.wordBreak="break-word";cell.style.whiteSpace="normal";const differenceFont=isCollectionDifferencesPDF?getComputedStyle(cell).fontSize:null;cell.style.setProperty("font-size",isCollectionDifferencesPDF?differenceFont:isDuePDF?(index<14?(cell.tagName==="TH"?"12px":"13px"):(index>=14&&index<=17)?(cell.tagName==="TH"?"12px":"8.5px"):"8.5px"):(isRiskPDF||isDuePDF)?"8.5px":"8.8px","important");cell.style.setProperty("line-height",isCollectionDifferencesPDF?getComputedStyle(cell).lineHeight:isDuePDF?"1.12":"1.22","important");cell.style.setProperty("padding",isCollectionDifferencesPDF?getComputedStyle(cell).padding:isDuePDF||isRiskPDF?"3px 2px":"2px 1px","important");cell.style.setProperty("min-height",isDuePDF?"28px":"0","important");cell.style.setProperty("height",isDuePDF?"82px":"auto","important");cell.style.setProperty("font-weight",isCollectionDifferencesPDF?getComputedStyle(cell).fontWeight:isDuePDF?(index<14?"800":index===14?"400":"400"): "400","important");cell.style.setProperty("vertical-align","middle","important");cell.style.textShadow="none";cell.style.webkitTextStroke="0";cell.style.filter="none";cell.style.setProperty("color","#000","important");
     if(cell.matches("td:nth-child(3),td:nth-child(4),td:nth-child(6)")){
       // الرقم القومي ورقم الهاتف: رقم كامل داخل نفس الخلية بلا التفاف أو انتقال.
       cell.style.setProperty("white-space","nowrap","important");cell.style.setProperty("word-break","keep-all","important");cell.style.setProperty("overflow-wrap","normal","important");cell.style.setProperty("direction","ltr","important");cell.style.setProperty("text-align","center","important");cell.style.setProperty("font-family","Arial,Tahoma,sans-serif","important");cell.style.setProperty("font-variant-numeric","tabular-nums","important");
@@ -8284,7 +8284,9 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
       jsPDF:{unit:"mm",format:isPfaFormPDF?"letter":isDuePDF?"a4":isRiskPDF?"a2":"a4",orientation:"landscape",compress:true},
       pagebreak:isWidePDF||isPfaFormPDF
         ?{mode:["css"],avoid:[".print-page",".page-footer","tr","thead","tfoot"]}
-        :{mode:["css","legacy"],avoid:["tr","thead","tfoot"]}
+        :isCollectionDifferencesPDF
+          ?{mode:[],avoid:[]}
+          :{mode:["css","legacy"],avoid:["tr","thead","tfoot"]}
     }).from(layer);
     if(returnBlob){
       const pdfBlob=await pdfWorker.outputPdf("blob");
@@ -14695,18 +14697,25 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
  function downloadCollectionDifferencesBlob(blob,filename){
    const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;link.style.display="none";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
  }
-	 async function makeCollectionDifferencesPdfBlob(){
-	   const layer=buildCollectionDifferencesReportLayer();if(!layer)return null;
-	   if(typeof html2pdf!=="function"){layer.remove();throw new Error("html2pdf library is unavailable")}
-	   const runtimeStyle=document.createElement("style");runtimeStyle.id="collectionDifferencesPdfRuntimeStyle";runtimeStyle.textContent="body.collection-differences-pdf-building{background:#fff!important}body.collection-differences-pdf-building #collectionDifferencesPrintLayer{display:block!important;position:static!important;width:900px!important;max-width:900px!important;margin:0 auto!important;visibility:visible!important;opacity:1!important}body.collection-differences-pdf-building #collectionDifferencesPrintLayer,body.collection-differences-pdf-building #collectionDifferencesPrintLayer *{visibility:visible!important;opacity:1!important}";
-	   try{
-	     layer.style.setProperty("position","static","important");layer.style.setProperty("left","auto","important");layer.style.setProperty("top","auto","important");layer.style.setProperty("width","900px","important");layer.style.setProperty("max-width","900px","important");layer.style.setProperty("margin","0 auto","important");layer.style.setProperty("visibility","visible","important");layer.style.setProperty("opacity","1","important");
-	     document.head.appendChild(runtimeStyle);document.body.insertBefore(layer,document.body.firstChild);document.body.classList.add("collection-differences-pdf-building");
-	     if(document.fonts?.ready)await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-	     const dataUri=await html2pdf().set({margin:5,image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#fff",foreignObjectRendering:true,windowWidth:1200},jsPDF:{unit:"mm",format:"a4",orientation:"landscape",compress:true},pagebreak:{mode:["css","legacy"]}}).from(layer).outputPdf("datauristring");
-	     if(typeof dataUri!=="string"||!dataUri.includes(";base64,"))throw new Error("لم يُنشأ PDF صالح من المتصفح.");const rawBlob=await(await fetch(dataUri)).blob(),blob=new Blob([rawBlob],{type:"application/pdf"});if(blob.size<100)throw new Error("ملف PDF الناتج غير صالح.");return blob;
-	   }finally{document.body.classList.remove("collection-differences-pdf-building");runtimeStyle.remove();layer.remove()}
-	 }
+		 async function makeCollectionDifferencesPdfBlob(){
+		   const layer=buildCollectionDifferencesReportLayer();if(!layer)return null;
+		   if(typeof html2pdf!=="function"){layer.remove();throw new Error("html2pdf library is unavailable")}
+		   const table=layer.querySelector("table"),rows=[...table.querySelectorAll("tbody tr")],parts=[];
+		   if(!rows.length)return null;
+		   for(let start=0;start<rows.length;start+=10){
+		     const page=layer.cloneNode(true),pageTable=page.querySelector("table"),tbody=pageTable.querySelector("tbody");
+		     tbody.replaceChildren(...rows.slice(start,start+10).map(row=>row.cloneNode(true)));
+		     page.style.setProperty("position","static","important");page.style.setProperty("left","auto","important");page.style.setProperty("top","auto","important");page.style.setProperty("width","1062px","important");page.style.setProperty("max-width","1062px","important");page.style.setProperty("margin","0","important");page.style.setProperty("visibility","visible","important");page.style.setProperty("opacity","1","important");
+		     const part=await downloadReportLayerPDF(page,collectionDifferencesPdfFilename(),"collection-differences-pdf",true);
+		     if(!(part instanceof Blob)||part.size<100)throw new Error("تعذر إنشاء إحدى صفحات التقرير");parts.push(await part.arrayBuffer());
+		   }
+		   if(parts.length===1)return new Blob([parts[0]],{type:"application/pdf"});
+		   let PDFLib=window.PDFLib;
+		   if(!PDFLib?.PDFDocument){await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";script.async=true;script.onload=()=>window.PDFLib?.PDFDocument?resolve():reject(new Error("تعذر تهيئة دمج صفحات PDF"));script.onerror=()=>reject(new Error("تعذر تحميل مكتبة دمج صفحات PDF"));document.head.appendChild(script)});PDFLib=window.PDFLib}
+		   const merged=await PDFLib.PDFDocument.create();
+		   for(const bytes of parts){const source=await PDFLib.PDFDocument.load(bytes),pages=await merged.copyPages(source,source.getPageIndices());pages.forEach(item=>merged.addPage(item))}
+		   const blob=new Blob([await merged.save()],{type:"application/pdf"});if(blob.size<100)throw new Error("ملف PDF الناتج غير صالح");return blob;
+		 }
  async function runCollectionDifferencesPdfAction(action){
    const filename=collectionDifferencesPdfFilename();let pendingWindow=null;
    if(action==="open"){try{pendingWindow=window.open("about:blank","_blank")}catch(e){}}
