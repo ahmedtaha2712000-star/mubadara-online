@@ -8165,7 +8165,7 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
   const isWidePDF=isRiskPDF||isDuePDF;
   if(isWidePDF)applyArrearsPrintFormat(layer);
   const isPfaFormPDF=className==="pfa-form-pdf";
-  const captureWidth=isPfaFormPDF?1056:isDuePDF?1200:isRiskPDF?1800:isCollectionDifferencesPDF?1062:1120;
+  const captureWidth=isPfaFormPDF?1056:isDuePDF?1200:isRiskPDF?1800:isCollectionDifferencesPDF?1300:1120;
   const captureFont=isPfaFormPDF?"14px":isDuePDF?"8.5px":isRiskPDF?"16px":"7.8px";
   const captureHeadFont=isPfaFormPDF?"14px":isDuePDF?"8.5px":isRiskPDF?"15px":"7.4px";
   holder.style.cssText=`position:absolute;left:0;top:0;width:${captureWidth}px;min-width:${captureWidth}px;background:#fff;z-index:-1;visibility:visible;display:block;direction:ltr;overflow:visible;`;
@@ -8207,9 +8207,9 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
   if(isCollectionDifferencesPDF){
     layer.setAttribute("dir","rtl");layer.style.setProperty("direction","rtl","important");layer.style.setProperty("unicode-bidi","isolate","important");
     layer.querySelectorAll(".report-head,.brand,.title,.generated,.meta,.summary,.footer").forEach(node=>{node.style.setProperty("direction","rtl","important");node.style.setProperty("unicode-bidi","plaintext","important");node.style.setProperty("font-family","Arial,Tahoma,sans-serif","important")});
-    layer.querySelectorAll("table").forEach(table=>{table.setAttribute("dir","rtl");table.style.setProperty("direction","rtl","important");table.style.setProperty("unicode-bidi","isolate","important")});
-    layer.querySelectorAll("th").forEach(cell=>{cell.setAttribute("dir","auto");cell.style.setProperty("direction","rtl","important");cell.style.setProperty("unicode-bidi","plaintext","important")});
-    layer.querySelectorAll("tbody td").forEach(cell=>{cell.style.setProperty("unicode-bidi","isolate","important");cell.style.setProperty("font-variant-numeric","tabular-nums","important");if(cell.matches("td:nth-child(3),td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7)")){cell.setAttribute("dir","ltr");cell.style.setProperty("direction","ltr","important")}else{cell.setAttribute("dir","auto");cell.style.setProperty("direction","rtl","important")}});
+    layer.querySelectorAll("table").forEach(table=>{table.setAttribute("dir","ltr");table.style.setProperty("direction","ltr","important");table.style.setProperty("unicode-bidi","normal","important")});
+    layer.querySelectorAll("th").forEach(cell=>{cell.setAttribute("dir","rtl");cell.style.setProperty("direction","rtl","important");cell.style.setProperty("unicode-bidi","normal","important")});
+    layer.querySelectorAll("tbody td").forEach(cell=>{cell.style.setProperty("unicode-bidi","isolate","important");cell.style.setProperty("font-variant-numeric","tabular-nums","important");if(cell.getAttribute("dir")==="ltr"){cell.style.setProperty("direction","ltr","important");cell.style.setProperty("unicode-bidi","normal","important")}else{cell.setAttribute("dir","rtl");cell.style.setProperty("direction","rtl","important");cell.style.setProperty("unicode-bidi","normal","important")}});
   }
   if(isDuePDF){
     layer.querySelectorAll(".risk-print-table").forEach(table=>{
@@ -8280,7 +8280,7 @@ async function downloadReportLayerPDF(layer,filename,className="report-pdf-downl
       margin:isWidePDF?[5,3,5,3]:isCollectionDifferencesPDF?[8,8,8,8]:0,
       filename,
       image:{type:"jpeg",quality:.97},
-      html2canvas:{scale:isPfaFormPDF?2.5:1,useCORS:true,backgroundColor:"#fff",logging:false,width:captureWidth,windowWidth:captureWidth,x:0,y:0,scrollX:0,scrollY:0},
+      html2canvas:{scale:isPfaFormPDF?2.5:1,useCORS:true,backgroundColor:"#fff",logging:false,foreignObjectRendering:isCollectionDifferencesPDF,width:captureWidth,windowWidth:captureWidth,x:0,y:0,scrollX:0,scrollY:0},
       jsPDF:{unit:"mm",format:isPfaFormPDF?"letter":isDuePDF?"a4":isRiskPDF?"a2":"a4",orientation:"landscape",compress:true},
       pagebreak:isWidePDF||isPfaFormPDF
         ?{mode:["css"],avoid:[".print-page",".page-footer","tr","thead","tfoot"]}
@@ -14631,7 +14631,7 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
    const c=differenceSummary(items),dt=typeof reportDateTime==="function"?reportDateTime():{date:new Date().toLocaleDateString("ar-EG"),time:new Date().toLocaleTimeString("ar-EG")};
    const brand=typeof reportLogoHTML==="function"?reportLogoHTML():"<strong>جمعية المبادرة</strong>";
    const user=typeof reportUserName==="function"?reportUserName():"غير محدد";
-	   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td dir="auto">${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td dir="auto">${esc(current.client||"—")}</td><td dir="ltr" class="collection-difference-details">${esc(reportNumber(current.paid))}</td><td dir="ltr">${esc(collectionDifferenceDate(current.dateKey,current.paymentDate))}</td><td dir="ltr">${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td dir="ltr">${current.installmentValue!==null&&current.installmentValue!==undefined?esc(reportNumber(current.installmentValue)):"—"}</td><td dir="ltr">${current.remaining!==null&&current.remaining!==undefined?esc(reportNumber(current.remaining)):"—"}</td><td dir="auto">${esc(current.officer||"—")}</td></tr>`}).join("");
+	   const rows=items.map(item=>{const current=collectionDifferenceDisplayData(item);return `<tr><td dir="rtl">${esc(item.type==="new"?"تحصيل جديد":"زيادة تحصيل")}</td><td dir="rtl">${esc(current.client||"—")}</td><td dir="ltr" class="collection-difference-details">${esc(reportNumber(current.paid))}</td><td dir="ltr">${esc(collectionDifferenceDate(current.dateKey,current.paymentDate))}</td><td dir="ltr">${esc(collectionDifferenceWesternDigits(current.installmentNumber||"—"))}</td><td dir="ltr">${current.installmentValue!==null&&current.installmentValue!==undefined?esc(reportNumber(current.installmentValue)):"—"}</td><td dir="ltr">${current.remaining!==null&&current.remaining!==undefined?esc(reportNumber(current.remaining)):"—"}</td><td dir="rtl">${esc(current.officer||"—")}</td></tr>`}).join("");
    const layer=document.createElement("div");layer.id="collectionDifferencesPrintLayer";layer.dir="rtl";
    layer.style.cssText="display:block;position:fixed;left:-20000px;top:0;width:1120px;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Tahoma,sans-serif;direction:rtl;padding:5mm 3mm";
    layer.innerHTML=`<style>
@@ -14705,7 +14705,9 @@ window.markDailyOpsBranchDate=markDailyOpsBranchDate;window.syncDailyOpsBranchFi
 		   for(let start=0;start<rows.length;start+=10){
 		     const page=layer.cloneNode(true),pageTable=page.querySelector("table"),tbody=pageTable.querySelector("tbody");
 		     tbody.replaceChildren(...rows.slice(start,start+10).map(row=>row.cloneNode(true)));
-		     page.style.setProperty("position","static","important");page.style.setProperty("left","auto","important");page.style.setProperty("top","auto","important");page.style.setProperty("width","1062px","important");page.style.setProperty("max-width","1062px","important");page.style.setProperty("margin","0","important");page.style.setProperty("visibility","visible","important");page.style.setProperty("opacity","1","important");
+		     page.querySelectorAll("tr").forEach(row=>row.append(...[...row.children].reverse()));
+		     pageTable.setAttribute("dir","ltr");pageTable.style.setProperty("direction","ltr","important");pageTable.style.setProperty("table-layout","fixed","important");pageTable.style.setProperty("width","100%","important");pageTable.style.setProperty("min-width","0","important");pageTable.style.setProperty("max-width","100%","important");pageTable.querySelectorAll("th,td").forEach(cell=>{cell.style.setProperty("min-width","0","important");cell.style.setProperty("max-width","none","important");cell.style.setProperty("overflow","hidden","important");cell.style.setProperty("overflow-wrap","anywhere","important");cell.style.setProperty("word-break","normal","important");cell.style.setProperty("white-space","normal","important")});
+		     page.style.setProperty("position","static","important");page.style.setProperty("transform","translateX(80px)","important");page.style.setProperty("left","auto","important");page.style.setProperty("top","auto","important");page.style.setProperty("width","1300px","important");page.style.setProperty("max-width","1300px","important");page.style.setProperty("margin","0","important");page.style.setProperty("visibility","visible","important");page.style.setProperty("opacity","1","important");
 		     const part=await downloadReportLayerPDF(page,collectionDifferencesPdfFilename(),"collection-differences-pdf",true);
 		     if(!(part instanceof Blob)||part.size<100)throw new Error("تعذر إنشاء إحدى صفحات التقرير");parts.push(await part.arrayBuffer());
 		   }
