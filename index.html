@@ -18798,3 +18798,327 @@ window.__seasonalFinalHotfixV5=true;
 #collectionDifferencesPanel .collection-differences-table .collection-difference-client-link{appearance:none;border:0;background:transparent;padding:0;color:#000!important;font:inherit;font-weight:900!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #collectionDifferencesPanel .collection-differences-table .collection-difference-client-link:hover{color:#123b4b!important}
 </style>
+
+
+<!-- شاشة عملاء الشؤون القانونية -->
+<script>
+(() => {
+  'use strict';
+  const SCREEN = 'legalClients';
+  const TABLE = 'mubadara_legal_cases';
+  const BUCKET = 'mubadara-legal-documents';
+  const ACCEPTED = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx']);
+  const MIME = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  };
+  let records = [];
+  let editing = null;
+  let picked = [];
+  let removedPaths = new Set();
+  let realtimeChannel = null;
+  let loadedOnce = false;
+
+  const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clean = v => String(v ?? '').trim();
+  const today = () => new Date().toISOString().slice(0, 10);
+  const getClient = () => (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabaseClient || null;
+  const normalize = v => clean(v).toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+  const extOf = name => (String(name || '').split('.').pop() || '').toLowerCase();
+  const labelOf = type => ({ pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel' }[String(type || '').toLowerCase()] || 'PDF');
+  const safeId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const displayDate = d => { const s = String(d || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.replaceAll('-', '/') : s; };
+  const fileSize = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} ك.ب` : `${(n / (1024 * 1024)).toFixed(1)} م.ب`;
+  const status = (text, error = false) => { const el = document.getElementById('lcStatus'); if (el) { el.textContent = text; el.classList.toggle('lc-error', !!error); } };
+  const appName = () => {
+    try { const u = typeof session !== 'undefined' && session ? session : {}; return clean(u.name || u.username || (typeof u.user === 'string' ? u.user : '') || window.currentUsername || window.appUsername || window.currentUser?.username || window.currentUser?.display_name || 'مستخدم التطبيق'); } catch (_) { return 'مستخدم التطبيق'; }
+  };
+
+  function clientNames() {
+    const out = new Set();
+    try {
+      if (Array.isArray(rows)) rows.forEach(r => {
+        const val = typeof getAny === 'function' ? getAny(r, [H?.client, 'اسم العميل', 'العميل', 'اسم العميل بالكامل']) : '';
+        if (clean(val)) out.add(clean(val));
+      });
+    } catch (_) {}
+    return [...out].sort((a,b) => a.localeCompare(b, 'ar'));
+  }
+  function guarantorNames() {
+    const out = new Set();
+    try {
+      if (Array.isArray(rows)) rows.forEach(r => {
+        [['g1','الضامن الأول','اسم الضامن الأول','أسم الضامن'],['g2','الضامن الثاني','اسم الضامن الثاني','اسم الضامن التاني'],['g3','الضامن الثالث','اسم الضامن الثالث']].forEach(a => {
+          let val = '';
+          try { val = typeof getAny === 'function' ? getAny(r, [H?.[a[0]], ...a.slice(1)]) : ''; } catch (_) {}
+          if (clean(val)) out.add(clean(val));
+        });
+      });
+    } catch (_) {}
+    return [...out].sort((a,b) => a.localeCompare(b, 'ar'));
+  }
+  function addStyles() {
+    if (document.getElementById('lcStyles')) return;
+    const s = document.createElement('style'); s.id = 'lcStyles';
+    s.textContent = `
+      @media screen and (min-width:801px){nav[aria-label="التنقل الرئيسي"] a[data-screen="legalClients"]{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}}
+      #legalClients{direction:rtl;font-family:Arial,sans-serif;color:#17202a}
+      #legalClients .lc-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+      #legalClients .lc-head h2{margin:0;color:#123b4b}
+      #legalClients .lc-hint{color:#586574;font-size:13px;margin-top:5px}
+      #legalClients .lc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+      #legalClients button,#legalClients select,#legalClients input{font-family:Arial,sans-serif}
+      #legalClients .lc-button{border:1px solid #b8c8d2;border-radius:9px;padding:9px 13px;background:#fff;color:#153c4b;cursor:pointer;font-weight:700}
+      #legalClients .lc-button:hover{background:#eef6f8}
+      #legalClients .lc-button.primary{background:#147d72;border-color:#147d72;color:#fff}
+      #legalClients .lc-button.danger{color:#a22929;border-color:#e3b6b6}
+      #legalClients .lc-filters,#legalClients .lc-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:14px;border:1px solid #dbe3e8;border-radius:12px;background:#f8fafb;margin:10px 0 14px}
+      #legalClients .lc-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+      #legalClients .lc-field label{font-size:13px;font-weight:700;color:#34495e}
+      #legalClients .lc-field input,#legalClients .lc-field select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #bdc9d1;border-radius:8px;background:#fff;min-height:39px}
+      #legalClients .lc-form{border:1px solid #cbd9df;border-radius:13px;padding:14px;margin:12px 0;background:#fff}
+      #legalClients .lc-form h3{margin:0 0 8px;color:#123b4b}
+      #legalClients .lc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      #legalClients .lc-files{margin-top:12px;border:1px dashed #b8c8d2;border-radius:10px;padding:10px;background:#fbfdfe}
+      #legalClients .lc-file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 2px;border-bottom:1px solid #edf1f3}
+      #legalClients .lc-file-row:last-child{border-bottom:0}
+      #legalClients .lc-file-row select{padding:6px 8px;border:1px solid #c6d1d8;border-radius:7px}
+      #legalClients .lc-table-wrap{overflow:auto;border:1px solid #d7e0e5;border-radius:12px}
+      #legalClients .lc-table{width:100%;min-width:950px;border-collapse:collapse;background:#fff}
+      #legalClients .lc-table th,#legalClients .lc-table td{padding:9px 8px;border-bottom:1px solid #e5ebef;text-align:right;vertical-align:top}
+      #legalClients .lc-table th{position:sticky;top:0;background:#edf2f5;z-index:1;color:#1d2d3a;font-weight:800}
+      #legalClients .lc-table td{font-size:14px}
+      #legalClients .lc-file-link{display:inline-flex;margin:2px 3px;padding:4px 7px;border:1px solid #cbd9df;border-radius:7px;color:#155a74;text-decoration:none;cursor:pointer;background:#f8fcfe;font-size:12px}
+      #legalClients .lc-row-actions{display:flex;gap:5px;flex-wrap:wrap}
+      #legalClients .lc-row-actions button{padding:5px 8px;border-radius:7px;border:1px solid #bdcbd2;background:#fff;cursor:pointer;font-weight:700}
+      #legalClients .lc-status{min-height:22px;font-weight:700;color:#187456;margin:8px 0}
+      #legalClients .lc-status.lc-error{color:#a22929}
+      #legalClients .lc-empty{text-align:center!important;color:#6b7780;padding:24px!important}
+      #legalClients .lc-count{font-weight:800;color:#20495b;margin:8px 0}
+      #legalClients .lc-muted{color:#697681;font-size:12px}
+      @media(max-width:650px){#legalClients .lc-table{min-width:850px}#legalClients .lc-head{align-items:flex-start}}
+      @media print{#legalClients .lc-tabs,#legalClients .lc-filters,#legalClients .lc-form,#legalClients .lc-row-actions{display:none!important}#legalClients .lc-table-wrap{overflow:visible;border:0}#legalClients .lc-table{min-width:0;font-size:10px}#legalClients .lc-table th{position:static}}
+    `;
+    document.head.appendChild(s);
+  }
+  function refreshMobileNav() {
+    const sel=document.querySelector('.mobile-quick-nav select'); if(!sel) return;
+    const old=sel.value; const role=typeof session!=='undefined'&&session?session.role:'';
+    const links=[...document.querySelectorAll('nav a[data-screen]')].filter(a=>{if(a.classList.contains('hidden'))return false;if(a.hasAttribute('data-owner-only')&&!(role&&typeof isOwnerRole==='function'&&isOwnerRole(role)))return false;if(a.hasAttribute('data-manager-only')&&!['owner','manager'].includes(role))return false;if(a.hasAttribute('data-group-lead-only')&&role!=='group_lead')return false;return true;});
+    sel.innerHTML=links.map(a=>`<option value="${esc(a.dataset.screen)}">${esc(a.querySelector('.nav-label')?.textContent||a.textContent||a.dataset.screen)}</option>`).join('');
+    const active=document.querySelector('nav a.active')?.dataset.screen||location.hash.slice(1); if(links.some(a=>a.dataset.screen===active))sel.value=active;else if(links.some(a=>a.dataset.screen===old))sel.value=old;
+  }
+  function addScreen() {
+    if (document.getElementById('legalClients')) return;
+    const nav = document.querySelector('nav[aria-label="التنقل الرئيسي"]');
+    const main = document.querySelector('main.print-area');
+    if (!nav || !main) return;
+    const a = document.createElement('a'); a.href = '#legalClients'; a.dataset.screen = SCREEN;
+    a.innerHTML = '<span class="nav-icon nav-icon-risk" aria-hidden="true">⚖</span><span class="nav-label">عملاء شئون قانونيه</span><small>سجلات الإجراءات القانونية</small>';
+    const settings = nav.querySelector('a[data-screen="settings"]');
+    nav.insertBefore(a, settings || nav.querySelector('#navIconCustomizationFeature'));
+    const section = document.createElement('section'); section.id = 'legalClients'; section.dataset.screenId = SCREEN; section.className = 'card screen';
+    section.innerHTML = `
+      <div class="lc-head"><div><h2>⚖ عملاء شئون قانونيه</h2><div class="lc-hint">سجل مستقل لكل جنحة، مع مرفقات خاصة متاحة لمستخدمي التطبيق النشطين.</div></div><button type="button" class="lc-button primary" id="lcNewBtn">＋ إضافة جنحة</button></div>
+      <div class="lc-tabs"><button type="button" class="lc-button" id="lcRefreshBtn">تحديث السجلات</button><button type="button" class="lc-button" id="lcResetBtn">مسح الفلاتر</button></div>
+      <div id="lcForm" class="lc-form" hidden>
+        <h3 id="lcFormTitle">إضافة سجل جنحة</h3>
+        <div class="lc-form-grid">
+          <div class="lc-field"><label for="lcClient">اسم العميل *</label><input id="lcClient" list="lcClientList" autocomplete="off" placeholder="اختر من العملاء أو اكتب اسمًا جديدًا" required><datalist id="lcClientList"></datalist></div>
+          <div class="lc-field"><label for="lcGuarantor">اسم الضامن</label><select id="lcGuarantor"><option value="">— اختر الضامن —</option></select></div>
+          <div class="lc-field"><label for="lcLawyer">اسم المحامي *</label><input id="lcLawyer" maxlength="240" required></div>
+          <div class="lc-field"><label for="lcCaseNo">رقم الجنحة *</label><input id="lcCaseNo" maxlength="100" required></div>
+          <div class="lc-field"><label for="lcYear">سنة الجنحة *</label><input id="lcYear" type="number" min="1900" max="2200" required></div>
+          <div class="lc-field"><label for="lcDate">تاريخ الإجراء القانوني *</label><input id="lcDate" type="date" required></div>
+        </div>
+        <div class="lc-files"><b>المرفقات (PDF أو Word أو Excel؛ حتى 50 م.ب للملف)</b><div class="lc-field" style="margin-top:8px"><label for="lcFiles">إضافة مستندات</label><input id="lcFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div><div id="lcPickedList" class="lc-muted">لا توجد ملفات جديدة.</div><div id="lcExistingFiles"></div><div class="lc-muted">نوع كل مرفق قابل للتحديد بصورة مستقلة، والاختيار الافتراضي PDF. عند اختيار ملف يتعرف النظام على امتداده.</div></div>
+        <div class="lc-actions"><button type="button" class="lc-button primary" id="lcSaveBtn">حفظ السجل</button><button type="button" class="lc-button" id="lcCancelBtn">إلغاء</button></div>
+      </div>
+      <div id="lcStatus" class="lc-status" role="status" aria-live="polite"></div>
+      <div class="lc-filters">
+        <div class="lc-field"><label for="lcfClient">العميل</label><input id="lcfClient" list="lcfClientList" placeholder="اسم العميل"><datalist id="lcfClientList"></datalist></div>
+        <div class="lc-field"><label for="lcfGuarantor">الضامن</label><input id="lcfGuarantor" list="lcfGuarantorList" placeholder="اسم الضامن"><datalist id="lcfGuarantorList"></datalist></div>
+        <div class="lc-field"><label for="lcfLawyer">المحامي</label><input id="lcfLawyer" placeholder="اسم المحامي"></div>
+        <div class="lc-field"><label for="lcfCase">رقم الجنحة</label><input id="lcfCase" placeholder="رقم الجنحة"></div>
+        <div class="lc-field"><label for="lcfYear">السنة</label><input id="lcfYear" type="number" min="1900" max="2200" placeholder="السنة"></div>
+        <div class="lc-field"><label for="lcfDocType">نوع المستند</label><select id="lcfDocType"><option value="">الكل</option><option value="pdf">PDF</option><option value="word">Word</option><option value="excel">Excel</option></select></div>
+        <div class="lc-field"><label for="lcfFrom">من تاريخ الإجراء</label><input id="lcfFrom" type="date"></div>
+        <div class="lc-field"><label for="lcfTo">إلى تاريخ الإجراء</label><input id="lcfTo" type="date"></div>
+      </div>
+      <div id="lcCount" class="lc-count">عدد السجلات: 0</div>
+      <div class="lc-table-wrap"><table class="lc-table"><thead><tr><th>م</th><th>اسم العميل</th><th>اسم الضامن</th><th>المحامي</th><th>رقم الجنحة</th><th>السنة</th><th>تاريخ الإجراء</th><th>المرفقات</th><th>الإجراءات</th></tr></thead><tbody id="lcRows"><tr><td colspan="9" class="lc-empty">جارٍ تحميل السجلات…</td></tr></tbody></table></div>`;
+    main.insertBefore(section, main.querySelector('#settings'));
+    if (typeof SCREEN_IDS !== 'undefined' && Array.isArray(SCREEN_IDS) && !SCREEN_IDS.includes(SCREEN)) SCREEN_IDS.push(SCREEN);
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (typeof window.showScreen === 'function') window.showScreen(SCREEN); else { document.querySelectorAll('.screen').forEach(x => x.classList.add('hidden')); section.classList.remove('hidden'); } });
+    const original = window.showScreen;
+    if (typeof original === 'function' && !original.__legalClientsWrapped) {
+      const wrapped = function(id, ...args) { const result = original.call(this, id, ...args); if (id === SCREEN) { initAndLoad(); } return result; };
+      wrapped.__legalClientsWrapped = true; window.showScreen = wrapped;
+    }
+    if (window.showScreen) window.showScreen._navLinks = null;
+    refreshMobileNav(); setTimeout(refreshMobileNav, 0);
+    addStyles(); bindUi(); fillSuggestions(); render();
+  }
+  function fillSuggestions() {
+    const clients = clientNames(), guarantors = guarantorNames();
+    const setList = (id, vals) => { const el = document.getElementById(id); if (el) el.innerHTML = vals.map(x => `<option value="${esc(x)}"></option>`).join(''); };
+    setList('lcClientList', clients); setList('lcfClientList', [...new Set([...clients, ...records.map(x=>x.client_name)])].sort((a,b)=>a.localeCompare(b,'ar')));
+    const sel = document.getElementById('lcGuarantor');
+    if (sel) { const v = sel.value; sel.innerHTML = '<option value="">— اختر الضامن —</option>' + guarantors.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(''); if (v && [...sel.options].some(o=>o.value===v)) sel.value=v; }
+    setList('lcfGuarantorList', [...new Set([...guarantors, ...records.map(x=>x.guarantor_name).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'ar')));
+  }
+  function typeFromFile(file) { const e = extOf(file.name); if (ACCEPTED.has(e)) return e; const byMime=Object.keys(MIME).find(k=>MIME[k]===file.type); return byMime || 'pdf'; }
+  function bindUi() {
+    const q = id => document.getElementById(id);
+    q('lcNewBtn').addEventListener('click', () => openForm());
+    q('lcCancelBtn').addEventListener('click', closeForm);
+    q('lcSaveBtn').addEventListener('click', saveRecord);
+    q('lcRefreshBtn').addEventListener('click', () => loadRecords(true));
+    q('lcResetBtn').addEventListener('click', () => { ['lcfClient','lcfGuarantor','lcfLawyer','lcfCase','lcfYear','lcfDocType','lcfFrom','lcfTo'].forEach(id=>q(id).value=''); render(); });
+    q('lcFiles').addEventListener('change', () => { picked = [...q('lcFiles').files].map(file=>({file, type:typeFromFile(file)})); paintPicked(); });
+    ['lcfClient','lcfGuarantor','lcfLawyer','lcfCase','lcfYear','lcfDocType','lcfFrom','lcfTo'].forEach(id=>q(id).addEventListener('input', render));
+    q('lcRows').addEventListener('click', async e => {
+      const btn=e.target.closest('[data-action]'); if(!btn) return;
+      const rec=records.find(x=>x.id===btn.dataset.id); if(!rec) return;
+      if(btn.dataset.action==='edit') openForm(rec);
+      if(btn.dataset.action==='delete') await deleteRecord(rec);
+      if(btn.dataset.action==='share') await shareRecord(rec);
+      if(btn.dataset.action==='download') await downloadAttachment(rec,btn.dataset.file);
+    });
+    q('lcPickedList').addEventListener('change', e => { const s=e.target.closest('[data-picked-index]'); if(s) { const i=Number(s.dataset.pickedIndex); if(picked[i]) picked[i].type=s.value; } });
+    q('lcExistingFiles').addEventListener('click', e => { const b=e.target.closest('[data-remove-path]'); if(!b) return; const path=b.dataset.removePath; if(removedPaths.has(path)) removedPaths.delete(path); else removedPaths.add(path); paintExisting(); });
+  }
+  function initAndLoad() { fillSuggestions(); if (!loadedOnce) { loadedOnce=true; subscribeRealtime(); } void loadRecords(); }
+  async function loadRecords(showMessage=false) {
+    const c=getClient();
+    if(!c) { status('الاتصال السحابي غير جاهز. أعد تحميل التطبيق بعد تسجيل الدخول.',true); return; }
+    try {
+      const {data:{session}} = await c.auth.getSession();
+      if(!session) { status('يجب تسجيل الدخول إلى التطبيق لعرض هذه السجلات.',true); return; }
+      let all=[], from=0, step=1000;
+      while(true) {
+        const {data,error}=await c.from(TABLE).select('id,client_name,guarantor_name,lawyer_name,case_number,case_year,action_date,attachments,created_by,updated_by,created_at,updated_at').order('action_date',{ascending:false}).order('created_at',{ascending:false}).range(from,from+step-1);
+        if(error) throw error;
+        const batch=data||[]; all=all.concat(batch); if(batch.length<step) break; from+=step; if(from>=50000) break;
+      }
+      records=all; fillSuggestions(); render(); status(showMessage?'تم تحديث السجلات.':'');
+    } catch(e) { console.error('legal cases load',e); status('تعذر تحميل السجلات: '+(e.message||'خطأ اتصال'),true); }
+  }
+  function subscribeRealtime() {
+    const c=getClient(); if(!c || realtimeChannel) return;
+    try { realtimeChannel=c.channel('legal-cases-live').on('postgres_changes',{event:'*',schema:'public',table:TABLE},()=>loadRecords()).subscribe(); } catch(e) { console.warn('legal realtime unavailable',e); }
+  }
+  function filteredRecords() {
+    const val=id=>clean(document.getElementById(id)?.value);
+    const f={client:normalize(val('lcfClient')),guarantor:normalize(val('lcfGuarantor')),lawyer:normalize(val('lcfLawyer')),caseNo:normalize(val('lcfCase')),year:val('lcfYear'),type:val('lcfDocType'),from:val('lcfFrom'),to:val('lcfTo')};
+    return records.filter(r=>{
+      const types=(Array.isArray(r.attachments)?r.attachments:[]).map(a=>String(a.document_type||'pdf').toLowerCase());
+      const typePass=!f.type || types.some(t=>f.type==='word'?['doc','docx','word'].includes(t):f.type==='excel'?['xls','xlsx','excel'].includes(t):t==='pdf');
+      return (!f.client||normalize(r.client_name).includes(f.client))&&(!f.guarantor||normalize(r.guarantor_name).includes(f.guarantor))&&(!f.lawyer||normalize(r.lawyer_name).includes(f.lawyer))&&(!f.caseNo||normalize(r.case_number).includes(f.caseNo))&&(!f.year||String(r.case_year)===f.year)&&(!f.from||String(r.action_date)>=f.from)&&(!f.to||String(r.action_date)<=f.to)&&typePass;
+    });
+  }
+  function render() {
+    const body=document.getElementById('lcRows'); if(!body) return;
+    const list=filteredRecords(); document.getElementById('lcCount').textContent=`عدد السجلات: ${list.length} (إجمالي ${records.length})`;
+    if(!list.length) { body.innerHTML='<tr><td colspan="9" class="lc-empty">لا توجد سجلات مطابقة للفلاتر.</td></tr>'; return; }
+    body.innerHTML=list.map((r,i)=>{
+      const files=(Array.isArray(r.attachments)?r.attachments:[]).map(f=>`<button class="lc-file-link" type="button" data-action="download" data-id="${esc(r.id)}" data-file="${esc(f.id)}" title="تنزيل ${esc(f.original_name)}">${esc(labelOf(f.document_type))}: ${esc(f.original_name)}</button>`).join('')||'<span class="lc-muted">لا توجد مرفقات</span>';
+      return `<tr><td>${i+1}</td><td><b>${esc(r.client_name)}</b></td><td>${esc(r.guarantor_name||'—')}</td><td>${esc(r.lawyer_name)}</td><td>${esc(r.case_number)}</td><td>${esc(r.case_year)}</td><td>${esc(displayDate(r.action_date))}</td><td>${files}</td><td><div class="lc-row-actions"><button type="button" data-action="edit" data-id="${esc(r.id)}">تعديل</button><button type="button" data-action="delete" data-id="${esc(r.id)}">حذف</button><button type="button" data-action="share" data-id="${esc(r.id)}">واتساب</button></div></td></tr>`;
+    }).join('');
+  }
+  function openForm(rec=null) {
+    const q=id=>document.getElementById(id); editing=rec; picked=[]; removedPaths=new Set(); q('lcForm').hidden=false;
+    q('lcFormTitle').textContent=rec?'تعديل سجل الجنحة':'إضافة سجل جنحة';
+    q('lcClient').value=rec?.client_name||''; q('lcGuarantor').value=rec?.guarantor_name||''; q('lcLawyer').value=rec?.lawyer_name||''; q('lcCaseNo').value=rec?.case_number||''; q('lcYear').value=rec?.case_year||new Date().getFullYear(); q('lcDate').value=rec?.action_date||today();
+    q('lcFiles').value=''; paintPicked(); paintExisting(); status(''); q('lcForm').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function closeForm() { document.getElementById('lcForm').hidden=true; editing=null; picked=[]; removedPaths=new Set(); document.getElementById('lcFiles').value=''; status(''); }
+  function paintPicked() {
+    const el=document.getElementById('lcPickedList');
+    if(!picked.length) { el.textContent='لا توجد ملفات جديدة.'; return; }
+    el.innerHTML=picked.map((x,i)=>`<div class="lc-file-row"><span>${esc(x.file.name)} <span class="lc-muted">(${fileSize(x.file.size)})</span></span><label>نوع المستند <select data-picked-index="${i}"><option value="pdf" ${x.type==='pdf'?'selected':''}>PDF</option><option value="doc" ${x.type==='doc'?'selected':''}>Word (.doc)</option><option value="docx" ${x.type==='docx'?'selected':''}>Word (.docx)</option><option value="xls" ${x.type==='xls'?'selected':''}>Excel (.xls)</option><option value="xlsx" ${x.type==='xlsx'?'selected':''}>Excel (.xlsx)</option></select></label></div>`).join('');
+  }
+  function paintExisting() {
+    const el=document.getElementById('lcExistingFiles'); if(!editing || !Array.isArray(editing.attachments) || !editing.attachments.length) { el.innerHTML=''; return; }
+    el.innerHTML='<div style="margin-top:10px"><b>المرفقات الحالية</b>'+editing.attachments.map(f=>`<div class="lc-file-row"><span>${esc(f.original_name)} <span class="lc-muted">(${esc(labelOf(f.document_type))})</span></span><button type="button" class="lc-button ${removedPaths.has(f.storage_path)?'':'danger'}" data-remove-path="${esc(f.storage_path)}">${removedPaths.has(f.storage_path)?'تراجع عن الحذف':'حذف المرفق'}</button></div>`).join('')+'</div>';
+  }
+  async function saveRecord() {
+    const c=getClient(), q=id=>document.getElementById(id), save=q('lcSaveBtn');
+    if(!c) { status('الاتصال السحابي غير جاهز.',true); return; }
+    const payload={client_name:clean(q('lcClient').value),guarantor_name:clean(q('lcGuarantor').value),lawyer_name:clean(q('lcLawyer').value),case_number:clean(q('lcCaseNo').value),case_year:Number(q('lcYear').value),action_date:q('lcDate').value};
+    if(!payload.client_name||!payload.lawyer_name||!payload.case_number||!payload.action_date||!Number.isInteger(payload.case_year)||payload.case_year<1900||payload.case_year>2200) { status('أكمل الحقول المطلوبة وتأكد من سنة الجنحة.',true); return; }
+    const prior=editing; const caseId=prior?.id||safeId(); const uploaded=[]; const previous=(prior?.attachments||[]).filter(f=>!removedPaths.has(f.storage_path));
+    for(const p of picked) { const ex=extOf(p.file.name); if(!ACCEPTED.has(ex)) { status('الملف غير مسموح. استخدم PDF أو Word أو Excel فقط.',true); return; } if(p.file.size>50*1024*1024) { status(`حجم الملف ${p.file.name} يتجاوز 50 م.ب.`,true); return; } }
+    save.disabled=true; status('جارٍ حفظ السجل ورفع المرفقات…');
+    try {
+      const {data:{session},error:sessionError}=await c.auth.getSession(); if(sessionError||!session) throw new Error('انتهت جلسة الدخول؛ سجّل الدخول مرة أخرى.');
+      for(const p of picked) {
+        const ext=extOf(p.file.name); const fid=safeId(); const path=`${caseId}/${fid}.${ext}`;
+        const {error}=await c.storage.from(BUCKET).upload(path,p.file,{contentType:MIME[ext],upsert:false}); if(error) throw error;
+        uploaded.push({id:fid,storage_path:path,original_name:p.file.name,mime_type:MIME[ext],size_bytes:p.file.size,document_type:p.type||'pdf'});
+      }
+      const actor=appName(); const data={...payload,attachments:[...previous,...uploaded],updated_by:actor,updated_at:new Date().toISOString()};
+      let result;
+      if(prior) result=await c.from(TABLE).update(data).eq('id',caseId).select('id').single();
+      else result=await c.from(TABLE).insert({...data,id:caseId,created_by:actor}).select('id').single();
+      if(result.error) throw result.error;
+      if(removedPaths.size) { const paths=[...removedPaths]; const {error}=await c.storage.from(BUCKET).remove(paths); if(error) console.warn('failed to remove some legal attachments',error); }
+      closeForm(); await loadRecords(); status('تم حفظ سجل الجنحة بنجاح.');
+    } catch(e) {
+      if(uploaded.length) { try { await c.storage.from(BUCKET).remove(uploaded.map(x=>x.storage_path)); } catch(_){} }
+      console.error('legal case save',e); status('تعذر حفظ السجل: '+(e.message||'خطأ غير معروف'),true);
+    } finally { save.disabled=false; }
+  }
+  async function deleteRecord(rec) {
+    if(!confirm(`هل تريد حذف سجل الجنحة رقم ${rec.case_number} لسنة ${rec.case_year} للعميل ${rec.client_name}؟ سيتم حذف مرفقاته أيضًا.`)) return;
+    const c=getClient(); status('جارٍ حذف السجل…');
+    try {
+      const {error}=await c.from(TABLE).delete().eq('id',rec.id); if(error) throw error;
+      const paths=(rec.attachments||[]).map(f=>f.storage_path).filter(Boolean);
+      if(paths.length) { const result=await c.storage.from(BUCKET).remove(paths); if(result.error) status('حُذف السجل، لكن تعذر حذف بعض المرفقات من التخزين: '+result.error.message,true); else status('تم حذف السجل ومرفقاته.'); }
+      else status('تم حذف السجل.');
+      await loadRecords();
+    } catch(e) { status('تعذر حذف السجل: '+(e.message||''),true); }
+  }
+  async function downloadBlob(path,name) {
+    const c=getClient(); const {data,error}=await c.storage.from(BUCKET).download(path); if(error) throw error;
+    const url=URL.createObjectURL(data); const a=document.createElement('a'); a.href=url; a.download=name||'document'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); return data;
+  }
+  async function downloadAttachment(rec,fileId) {
+    const f=(rec.attachments||[]).find(x=>x.id===fileId); if(!f) return;
+    try { status('جارٍ تنزيل المرفق…'); await downloadBlob(f.storage_path,f.original_name); status('بدأ تنزيل المرفق.'); } catch(e) { status('تعذر تنزيل المرفق: '+(e.message||''),true); }
+  }
+  function shareText(rec) {
+    const files=(rec.attachments||[]).map(f=>`• ${f.original_name} (${labelOf(f.document_type)})`).join('\n')||'لا توجد مرفقات';
+    return `سجل إجراء قانوني\nالعميل: ${rec.client_name}\nالضامن: ${rec.guarantor_name||'—'}\nالمحامي: ${rec.lawyer_name}\nرقم الجنحة: ${rec.case_number} / ${rec.case_year}\nتاريخ الإجراء: ${displayDate(rec.action_date)}\nالمرفقات:\n${files}`;
+  }
+  async function shareRecord(rec) {
+    const text=shareText(rec), files=rec.attachments||[]; status('جارٍ تجهيز بيانات المشاركة…');
+    if(files.length && navigator.share) {
+      try {
+        const shareFiles=[];
+        for(const f of files) { const {data,error}=await getClient().storage.from(BUCKET).download(f.storage_path); if(error) throw error; shareFiles.push(new File([data],f.original_name,{type:f.mime_type||data.type||'application/octet-stream'})); }
+        const payload={title:'سجل إجراء قانوني',text,files:shareFiles};
+        if(!navigator.canShare || navigator.canShare({files:shareFiles})) { await navigator.share(payload); status('تم فتح قائمة المشاركة مع بيانات السجل ومرفقاته. اختر واتساب لإرسالها.'); return; }
+      } catch(e) { if(e.name==='AbortError') { status('أُلغيت المشاركة.'); return; } console.warn('native file sharing unavailable',e); }
+    }
+    if(files.length) {
+      try { for(const f of files) await downloadBlob(f.storage_path,f.original_name); }
+      catch(e) { status('تعذر تجهيز المرفقات للمشاركة: '+(e.message||''),true); return; }
+      status('تم تنزيل كل المرفقات. سيفتح واتساب بالنص؛ أرفق الملفات التي نُزّلت يدويًا قبل الإرسال.');
+    } else status('سيفتح واتساب بالنص فقط؛ لا توجد مرفقات.');
+    const url='https://wa.me/?text='+encodeURIComponent(text); window.open(url,'_blank','noopener');
+  }
+
+  ready(() => {
+    const attempt=()=>{ if(!document.querySelector('nav[aria-label="التنقل الرئيسي"]')||!document.querySelector('main.print-area')) return false; addScreen(); return !!document.getElementById('legalClients'); };
+    if(attempt()) return;
+    let count=0; const timer=setInterval(()=>{count++; if(attempt()||count>30) clearInterval(timer);},250);
+  });
+})();
+
+</script>
