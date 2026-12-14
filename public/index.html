@@ -18848,6 +18848,21 @@ window.__seasonalFinalHotfixV5=true;
     } catch (_) {}
     return [...out].sort((a,b) => a.localeCompare(b, 'ar'));
   }
+  function clientSuggestionNames() {
+    return [...new Set([...clientNames(),...records.map(record=>clean(record.client_name)).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'ar'));
+  }
+  function hideClientSuggestions() {
+    const input=document.getElementById('lcClient'),box=document.getElementById('lcClientSuggestions');
+    if(box)box.hidden=true;if(input)input.setAttribute('aria-expanded','false');
+  }
+  function renderClientSuggestions() {
+    const input=document.getElementById('lcClient'),box=document.getElementById('lcClientSuggestions');if(!input||!box)return;
+    const query=normalize(input.value);
+    if(!query){box.innerHTML='';hideClientSuggestions();return;}
+    const matches=clientSuggestionNames().filter(name=>normalize(name).includes(query)).slice(0,40);
+    box.innerHTML=matches.length?matches.map(name=>`<button type="button" class="lc-client-suggestion" role="option" data-client-name="${esc(name)}">${esc(name)}</button>`).join(''):'<div class="lc-client-suggestion-empty">لا توجد أسماء مطابقة؛ يمكنك متابعة كتابة اسم جديد.</div>';
+    box.hidden=false;input.setAttribute('aria-expanded','true');
+  }
   function guarantorNames() {
     const out = new Set();
     try {
@@ -18919,8 +18934,14 @@ window.__seasonalFinalHotfixV5=true;
       #legalClients .lc-button.danger{color:#a22929;border-color:#e3b6b6}
       #legalClients .lc-filters,#legalClients .lc-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:14px;border:1px solid #dbe3e8;border-radius:12px;background:#f8fafb;margin:10px 0 14px}
       #legalClients .lc-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+      #legalClients .lc-field[hidden],#legalClients .lc-client-suggestions[hidden]{display:none!important}
       #legalClients .lc-field label{font-size:13px;font-weight:700;color:#34495e}
       #legalClients .lc-field input,#legalClients .lc-field select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #bdc9d1;border-radius:8px;background:#fff;min-height:39px}
+      #legalClients .lc-client-picker{position:relative;width:100%;min-width:0}
+      #legalClients .lc-client-suggestions{position:absolute;z-index:60;top:calc(100% + 4px);inset-inline:0;max-height:260px;overflow:auto;border:1px solid #b8c8d2;border-radius:9px;background:#fff;box-shadow:0 10px 24px rgba(20,45,60,.16);padding:5px;direction:rtl}
+      #legalClients .lc-client-suggestion{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#17202a;text-align:right;font:14px Arial,sans-serif;cursor:pointer}
+      #legalClients .lc-client-suggestion:hover,#legalClients .lc-client-suggestion:focus{outline:0;background:#eaf4f5;color:#123b4b}
+      #legalClients .lc-client-suggestion-empty{padding:9px 10px;color:#697681;font-size:12px}
       #legalClients .lc-form{border:1px solid #cbd9df;border-radius:13px;padding:14px;margin:12px 0;background:#fff}
       #legalClients .lc-form h3{margin:0 0 8px;color:#123b4b}
       #legalClients .lc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -18976,7 +18997,7 @@ window.__seasonalFinalHotfixV5=true;
       <div id="lcForm" class="lc-form" hidden>
         <h3 id="lcFormTitle">إضافة سجل جنحة</h3>
         <div class="lc-form-grid">
-          <div class="lc-field"><label for="lcClient">اسم العميل *</label><input id="lcClient" list="lcClientList" autocomplete="off" placeholder="اختر من العملاء أو اكتب اسمًا جديدًا" required><datalist id="lcClientList"></datalist></div>
+          <div class="lc-field"><label for="lcClient">اسم العميل *</label><div class="lc-client-picker"><input id="lcClient" autocomplete="off" placeholder="اكتب أي جزء من اسم العميل أو اسمًا جديدًا" aria-autocomplete="list" aria-controls="lcClientSuggestions" aria-expanded="false" required><div id="lcClientSuggestions" class="lc-client-suggestions" role="listbox" aria-label="اقتراحات أسماء العملاء" hidden></div></div></div>
           <div class="lc-field"><label for="lcGuarantor">اسم الضامن</label><select id="lcGuarantor"><option value="">— اختر العميل أولًا —</option></select></div>
           <div class="lc-field"><label for="lcLawyer">اسم المحامي *</label><input id="lcLawyer" maxlength="240" required></div>
           <div class="lc-field"><label for="lcCaseType">نوع الجنحة *</label><select id="lcCaseType" required><option value="">— اختر نوع الجنحة —</option><option>شيك بريدى</option><option>سند لأمر</option><option>عقد تمويل</option><option>سند اذنى</option><option>تصالح</option><option>أخرى</option></select></div>
@@ -19028,7 +19049,13 @@ window.__seasonalFinalHotfixV5=true;
     const q = id => document.getElementById(id);
     q('lcNewBtn').addEventListener('click', () => openForm());
     q('lcCaseType').addEventListener('change',()=>{const other=q('lcCaseType').value==='أخرى';q('lcOtherCaseTypeWrap').hidden=!other;q('lcOtherCaseType').required=other;if(!other)q('lcOtherCaseType').value='';});
-    q('lcClient').addEventListener('input',()=>refreshGuarantorOptions(q('lcClient').value));
+    const clientInput=q('lcClient'),suggestions=q('lcClientSuggestions');
+    clientInput.addEventListener('input',()=>{renderClientSuggestions();refreshGuarantorOptions(clientInput.value);});
+    clientInput.addEventListener('focus',()=>{if(clientInput.value.trim())renderClientSuggestions();});
+    clientInput.addEventListener('blur',()=>setTimeout(hideClientSuggestions,140));
+    clientInput.addEventListener('keydown',event=>{if(event.key==='Escape')hideClientSuggestions();else if(event.key==='ArrowDown'&&!suggestions.hidden)suggestions.querySelector('.lc-client-suggestion')?.focus();});
+    suggestions.addEventListener('mousedown',event=>{if(event.target.closest('.lc-client-suggestion'))event.preventDefault();});
+    suggestions.addEventListener('click',event=>{const option=event.target.closest('.lc-client-suggestion');if(!option)return;clientInput.value=option.dataset.clientName||option.textContent.trim();hideClientSuggestions();refreshGuarantorOptions(clientInput.value);clientInput.dispatchEvent(new Event('change',{bubbles:true}));clientInput.focus();});
     q('lcClient').addEventListener('change',()=>{const sameAsEdited=editing&&normalize(editing.client_name)===normalize(q('lcClient').value);refreshGuarantorOptions(q('lcClient').value,sameAsEdited?editing.guarantor_name:'',sameAsEdited?editing.guarantor_name:'');});
     q('lcCancelBtn').addEventListener('click', closeForm);
     q('lcSaveBtn').addEventListener('click', saveRecord);
