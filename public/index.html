@@ -18821,6 +18821,8 @@ window.__seasonalFinalHotfixV5=true;
   let removedPaths = new Set();
   let realtimeChannel = null;
   let loadedOnce = false;
+  let guarantorPairsCache = null;
+  let guarantorSearchTimer = null;
 
   const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18906,6 +18908,7 @@ window.__seasonalFinalHotfixV5=true;
     return [...names].sort((a,b)=>a.localeCompare(b,'ar'));
   }
   function guarantorClientPairs() {
+    if (guarantorPairsCache) return guarantorPairsCache;
     const out = new Map();
     const add = (guarantor, client) => {
       guarantor = clean(guarantor); client = clean(client);
@@ -18926,7 +18929,8 @@ window.__seasonalFinalHotfixV5=true;
       });
     } catch (_) {}
     records.forEach(record => add(record.guarantor_name, record.client_name));
-    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    guarantorPairsCache = [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    return guarantorPairsCache;
   }
   function renderGuarantorSuggestions() {
     const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
@@ -18940,6 +18944,10 @@ window.__seasonalFinalHotfixV5=true;
       ? matches.map(item => `<button type="button" class="lc-client-suggestion lc-guarantor-suggestion" role="option" data-guarantor-name="${esc(item.name)}" data-client-name="${esc(item.clients[0] || '')}">${esc(item.name)}<small>${item.clients.length ? ` — ${esc(item.clients.join('، '))}` : ''}</small></button>`).join('')
       : `<div class="lc-client-suggestion-empty">${clientKey ? 'لا توجد ضمانات مسجلة لهذا العميل.' : 'لا توجد أسماء ضامنين مطابقة.'}</div>`;
     box.hidden = false; input.setAttribute('aria-expanded', 'true');
+  }
+  function scheduleGuarantorSuggestions() {
+    clearTimeout(guarantorSearchTimer);
+    guarantorSearchTimer = setTimeout(renderGuarantorSuggestions, 120);
   }
   function hideGuarantorSuggestions() {
     const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
@@ -19098,7 +19106,7 @@ window.__seasonalFinalHotfixV5=true;
     suggestions.addEventListener('click',event=>{const option=event.target.closest('.lc-client-suggestion');if(!option)return;clientInput.value=option.dataset.clientName||option.textContent.trim();hideClientSuggestions();refreshGuarantorOptions(clientInput.value);clientInput.dispatchEvent(new Event('change',{bubbles:true}));clientInput.focus();});
     q('lcClient').addEventListener('change',()=>{const sameAsEdited=editing&&normalize(editing.client_name)===normalize(q('lcClient').value);refreshGuarantorOptions(q('lcClient').value,sameAsEdited?editing.guarantor_name:'',sameAsEdited?editing.guarantor_name:'');});
     const guarantorInput=q('lcGuarantor'),guarantorSuggestions=q('lcGuarantorSuggestions');
-    guarantorInput.addEventListener('input',renderGuarantorSuggestions);
+    guarantorInput.addEventListener('input',scheduleGuarantorSuggestions);
     guarantorInput.addEventListener('focus',renderGuarantorSuggestions);
     guarantorInput.addEventListener('blur',()=>setTimeout(hideGuarantorSuggestions,140));
     guarantorInput.addEventListener('keydown',event=>{if(event.key==='Escape')hideGuarantorSuggestions();else if(event.key==='ArrowDown'&&!guarantorSuggestions.hidden)guarantorSuggestions.querySelector('.lc-guarantor-suggestion')?.focus();});
@@ -19140,7 +19148,7 @@ window.__seasonalFinalHotfixV5=true;
         if(error) throw error;
         const batch=data||[]; all=all.concat(batch); if(batch.length<step) break; from+=step; if(from>=50000) break;
       }
-      records=all; fillSuggestions(); render(); status(showMessage?'تم تحديث السجلات.':'');
+      records=all; guarantorPairsCache=null; fillSuggestions(); render(); status(showMessage?'تم تحديث السجلات.':'');
     } catch(e) { console.error('legal cases load',e); status('تعذر تحميل السجلات: '+(e.message||'خطأ اتصال'),true); }
   }
   function subscribeRealtime() {
