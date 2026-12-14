@@ -18905,15 +18905,54 @@ window.__seasonalFinalHotfixV5=true;
     });
     return [...names].sort((a,b)=>a.localeCompare(b,'ar'));
   }
-  function refreshGuarantorOptions(clientName,keepExisting='',selectedValue='') {
-    const select=document.getElementById('lcGuarantor');if(!select)return;
-    const latestNames=latestLoanGuarantors(clientName),latestKeys=new Set(latestNames.map(normalize));
-    const names=latestNames.slice(),keep=clean(keepExisting);
-    if(keep&&!latestKeys.has(normalize(keep)))names.unshift(keep);
-    const options=names.map(name=>`<option value="${esc(name)}">${esc(name)}${keep&&normalize(name)===normalize(keep)&&!latestKeys.has(normalize(name))?' (المسجل حاليًا)':''}</option>`);
-    const placeholder=normalize(clientName)?(names.length?'— اختر الضامن —':'— لا توجد أسماء ضامنين بتاريخ أحدث قرض —'):'— اختر العميل أولًا —';
-    select.innerHTML=`<option value="">${placeholder}</option>${options.join('')}`;
-    const wanted=clean(selectedValue||keep);if(wanted&&[...select.options].some(option=>normalize(option.value)===normalize(wanted)))select.value=[...select.options].find(option=>normalize(option.value)===normalize(wanted)).value;
+  function guarantorClientPairs() {
+    const out = new Map();
+    const add = (guarantor, client) => {
+      guarantor = clean(guarantor); client = clean(client);
+      if (!guarantor || !client) return;
+      const key = normalize(guarantor);
+      if (!out.has(key)) out.set(key, { name: guarantor, clients: [] });
+      const item = out.get(key);
+      if (!item.clients.some(x => normalize(x) === normalize(client))) item.clients.push(client);
+    };
+    try {
+      if (Array.isArray(rows)) rows.forEach(row => {
+        const client = typeof getAny === 'function' ? getAny(row, [H?.client, 'اسم العميل', 'العميل', 'اسم العميل بالكامل']) : '';
+        GUARANTOR_FIELDS.forEach(field => {
+          let guarantor = '';
+          try { guarantor = typeof getAny === 'function' ? getAny(row, [H?.[field[0]], ...field.slice(1)]) : ''; } catch (_) {}
+          add(guarantor, client);
+        });
+      });
+    } catch (_) {}
+    records.forEach(record => add(record.guarantor_name, record.client_name));
+    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  }
+  function renderGuarantorSuggestions() {
+    const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
+    if (!input || !box) return;
+    const query = normalize(input.value), clientKey = normalize(document.getElementById('lcClient')?.value || '');
+    const matches = guarantorClientPairs().filter(item => {
+      const belongsToClient = !clientKey || item.clients.some(client => normalize(client) === clientKey);
+      return belongsToClient && (!query || normalize(item.name).includes(query));
+    }).slice(0, 40);
+    box.innerHTML = matches.length
+      ? matches.map(item => `<button type="button" class="lc-client-suggestion lc-guarantor-suggestion" role="option" data-guarantor-name="${esc(item.name)}" data-client-name="${esc(item.clients[0] || '')}">${esc(item.name)}<small>${item.clients.length ? ` — ${esc(item.clients.join('، '))}` : ''}</small></button>`).join('')
+      : `<div class="lc-client-suggestion-empty">${clientKey ? 'لا توجد ضمانات مسجلة لهذا العميل.' : 'لا توجد أسماء ضامنين مطابقة.'}</div>`;
+    box.hidden = false; input.setAttribute('aria-expanded', 'true');
+  }
+  function hideGuarantorSuggestions() {
+    const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
+    if (box) box.hidden = true;
+    if (input) input.setAttribute('aria-expanded', 'false');
+  }
+  function refreshGuarantorOptions(clientName, keepExisting = '', selectedValue = '') {
+    const input = document.getElementById('lcGuarantor');
+    if (!input) return;
+    const wanted = clean(selectedValue || keepExisting);
+    input.value = wanted;
+    input.placeholder = normalize(clientName) ? 'ابحث عن ضامن بالاسم أو بأي حرف' : 'ابحث عن أي ضامن';
+    hideGuarantorSuggestions();
   }
   function addStyles() {
     if (document.getElementById('lcStyles')) return;
@@ -18942,6 +18981,7 @@ window.__seasonalFinalHotfixV5=true;
       #legalClients .lc-client-suggestion{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#17202a;text-align:right;font:14px Arial,sans-serif;cursor:pointer}
       #legalClients .lc-client-suggestion:hover,#legalClients .lc-client-suggestion:focus{outline:0;background:#eaf4f5;color:#123b4b}
       #legalClients .lc-client-suggestion-empty{padding:9px 10px;color:#697681;font-size:12px}
+      #legalClients .lc-guarantor-suggestion small{display:block;margin-top:3px;color:#697681;font-size:11px;font-weight:400}
       #legalClients .lc-form{border:1px solid #cbd9df;border-radius:13px;padding:14px;margin:12px 0;background:#fff}
       #legalClients .lc-form h3{margin:0 0 8px;color:#123b4b}
       #legalClients .lc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -18998,7 +19038,7 @@ window.__seasonalFinalHotfixV5=true;
         <h3 id="lcFormTitle">إضافة سجل جنحة</h3>
         <div class="lc-form-grid">
           <div class="lc-field"><label for="lcClient">اسم العميل *</label><div class="lc-client-picker"><input id="lcClient" autocomplete="off" placeholder="اكتب أي جزء من اسم العميل أو اسمًا جديدًا" aria-autocomplete="list" aria-controls="lcClientSuggestions" aria-expanded="false" required><div id="lcClientSuggestions" class="lc-client-suggestions" role="listbox" aria-label="اقتراحات أسماء العملاء" hidden></div></div></div>
-          <div class="lc-field"><label for="lcGuarantor">اسم الضامن</label><select id="lcGuarantor"><option value="">— اختر العميل أولًا —</option></select></div>
+          <div class="lc-field"><label for="lcGuarantor">اسم الضامن</label><div class="lc-client-picker"><input id="lcGuarantor" autocomplete="off" placeholder="ابحث عن أي ضامن" aria-autocomplete="list" aria-controls="lcGuarantorSuggestions" aria-expanded="false"><div id="lcGuarantorSuggestions" class="lc-client-suggestions" role="listbox" aria-label="اقتراحات أسماء الضامنين" hidden></div></div></div>
           <div class="lc-field"><label for="lcLawyer">اسم المحامي *</label><input id="lcLawyer" maxlength="240" required></div>
           <div class="lc-field"><label for="lcCaseType">نوع الجنحة *</label><select id="lcCaseType" required><option value="">— اختر نوع الجنحة —</option><option>شيك بريدى</option><option>سند لأمر</option><option>عقد تمويل</option><option>سند اذنى</option><option>تصالح</option><option>أخرى</option></select></div>
           <div class="lc-field" id="lcOtherCaseTypeWrap" hidden><label for="lcOtherCaseType">اكتب نوع الجنحة *</label><input id="lcOtherCaseType" maxlength="160" autocomplete="off"></div>
@@ -19057,6 +19097,19 @@ window.__seasonalFinalHotfixV5=true;
     suggestions.addEventListener('mousedown',event=>{if(event.target.closest('.lc-client-suggestion'))event.preventDefault();});
     suggestions.addEventListener('click',event=>{const option=event.target.closest('.lc-client-suggestion');if(!option)return;clientInput.value=option.dataset.clientName||option.textContent.trim();hideClientSuggestions();refreshGuarantorOptions(clientInput.value);clientInput.dispatchEvent(new Event('change',{bubbles:true}));clientInput.focus();});
     q('lcClient').addEventListener('change',()=>{const sameAsEdited=editing&&normalize(editing.client_name)===normalize(q('lcClient').value);refreshGuarantorOptions(q('lcClient').value,sameAsEdited?editing.guarantor_name:'',sameAsEdited?editing.guarantor_name:'');});
+    const guarantorInput=q('lcGuarantor'),guarantorSuggestions=q('lcGuarantorSuggestions');
+    guarantorInput.addEventListener('input',renderGuarantorSuggestions);
+    guarantorInput.addEventListener('focus',renderGuarantorSuggestions);
+    guarantorInput.addEventListener('blur',()=>setTimeout(hideGuarantorSuggestions,140));
+    guarantorInput.addEventListener('keydown',event=>{if(event.key==='Escape')hideGuarantorSuggestions();else if(event.key==='ArrowDown'&&!guarantorSuggestions.hidden)guarantorSuggestions.querySelector('.lc-guarantor-suggestion')?.focus();});
+    guarantorSuggestions.addEventListener('mousedown',event=>{if(event.target.closest('.lc-guarantor-suggestion'))event.preventDefault();});
+    guarantorSuggestions.addEventListener('click',event=>{
+      const option=event.target.closest('.lc-guarantor-suggestion');if(!option)return;
+      const selectedGuarantor=option.dataset.guarantorName||option.textContent.trim(),linkedClient=option.dataset.clientName||'';
+      guarantorInput.value=selectedGuarantor;
+      if(!clientInput.value.trim()&&linkedClient){clientInput.value=linkedClient;clientInput.dispatchEvent(new Event('change',{bubbles:true}));}
+      hideGuarantorSuggestions();guarantorInput.focus();
+    });
     q('lcCancelBtn').addEventListener('click', closeForm);
     q('lcSaveBtn').addEventListener('click', saveRecord);
     q('lcRefreshBtn').addEventListener('click', () => loadRecords(true));
