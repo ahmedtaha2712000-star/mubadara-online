@@ -18823,6 +18823,8 @@ window.__seasonalFinalHotfixV5=true;
   let loadedOnce = false;
   let guarantorPairsCache = null;
   let guarantorSearchTimer = null;
+  let guarantorIndexBuilding = false;
+  let clientNamesCache = null;
 
   const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18841,6 +18843,7 @@ window.__seasonalFinalHotfixV5=true;
   };
 
   function clientNames() {
+    if (clientNamesCache) return clientNamesCache;
     const out = new Set();
     try {
       if (Array.isArray(rows)) rows.forEach(r => {
@@ -18848,10 +18851,13 @@ window.__seasonalFinalHotfixV5=true;
         if (clean(val)) out.add(clean(val));
       });
     } catch (_) {}
-    return [...out].sort((a,b) => a.localeCompare(b, 'ar'));
+    clientNamesCache = [...out].sort((a,b) => a.localeCompare(b, 'ar'));
+    return clientNamesCache;
   }
   function clientSuggestionNames() {
-    return [...new Set([...clientNames(),...records.map(record=>clean(record.client_name)).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'ar'));
+    const out = new Set(clientNames());
+    records.forEach(record=>{const name=clean(record.client_name);if(name)out.add(name);});
+    return [...out].sort((a,b)=>a.localeCompare(b,'ar'));
   }
   function hideClientSuggestions() {
     const input=document.getElementById('lcClient'),box=document.getElementById('lcClientSuggestions');
@@ -18909,6 +18915,8 @@ window.__seasonalFinalHotfixV5=true;
   }
   function guarantorClientPairs() {
     if (guarantorPairsCache) return guarantorPairsCache;
+    if (guarantorIndexBuilding) return [];
+    guarantorIndexBuilding = true;
     const out = new Map();
     const add = (guarantor, client) => {
       guarantor = clean(guarantor); client = clean(client);
@@ -18918,25 +18926,38 @@ window.__seasonalFinalHotfixV5=true;
       const item = out.get(key);
       if (!item.clients.some(x => normalize(x) === normalize(client))) item.clients.push(client);
     };
-    try {
-      if (Array.isArray(rows)) rows.forEach(row => {
+    const source = Array.isArray(rows) ? rows : [];
+    let index = 0;
+    const addBatch = () => {
+      const end = Math.min(index + 1200, source.length);
+      for (; index < end; index++) {
+        const row = source[index];
         const client = typeof getAny === 'function' ? getAny(row, [H?.client, 'اسم العميل', 'العميل', 'اسم العميل بالكامل']) : '';
         GUARANTOR_FIELDS.forEach(field => {
           let guarantor = '';
           try { guarantor = typeof getAny === 'function' ? getAny(row, [H?.[field[0]], ...field.slice(1)]) : ''; } catch (_) {}
           add(guarantor, client);
         });
-      });
-    } catch (_) {}
-    records.forEach(record => add(record.guarantor_name, record.client_name));
-    guarantorPairsCache = [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-    return guarantorPairsCache;
+      }
+      if (index < source.length) { setTimeout(addBatch, 0); return; }
+      records.forEach(record => add(record.guarantor_name, record.client_name));
+      guarantorPairsCache = [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+      guarantorIndexBuilding = false;
+      renderGuarantorSuggestions();
+    };
+    setTimeout(addBatch, 0);
+    return [];
   }
   function renderGuarantorSuggestions() {
     const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
     if (!input || !box) return;
     const query = normalize(input.value), clientKey = normalize(document.getElementById('lcClient')?.value || '');
-    const matches = guarantorClientPairs().filter(item => {
+    const pairs = guarantorClientPairs();
+    if (!pairs.length && guarantorIndexBuilding) {
+      box.innerHTML='<div class="lc-client-suggestion-empty">جارٍ تجهيز أسماء الضامنين…</div>';
+      box.hidden=false; input.setAttribute('aria-expanded','true'); return;
+    }
+    const matches = pairs.filter(item => {
       const belongsToClient = !clientKey || item.clients.some(client => normalize(client) === clientKey);
       return belongsToClient && (!query || normalize(item.name).includes(query));
     }).slice(0, 40);
@@ -18948,6 +18969,19 @@ window.__seasonalFinalHotfixV5=true;
   function scheduleGuarantorSuggestions() {
     clearTimeout(guarantorSearchTimer);
     guarantorSearchTimer = setTimeout(renderGuarantorSuggestions, 120);
+  }
+  function renderFilterClientSuggestions() {
+    const input=document.getElementById('lcfClient'),box=document.getElementById('lcfClientSuggestions');
+    if(!input||!box)return;
+    const query=normalize(input.value);
+    if(!query){box.innerHTML='';box.hidden=true;input.setAttribute('aria-expanded','false');return;}
+    const matches=clientSuggestionNames().filter(name=>normalize(name).includes(query)).slice(0,40);
+    box.innerHTML=matches.length?matches.map(name=>`<button type="button" class="lc-client-suggestion" role="option" data-client-name="${esc(name)}">${esc(name)}</button>`).join(''):'<div class="lc-client-suggestion-empty">لا توجد أسماء عملاء مطابقة.</div>';
+    box.hidden=false;input.setAttribute('aria-expanded','true');
+  }
+  function hideFilterClientSuggestions() {
+    const input=document.getElementById('lcfClient'),box=document.getElementById('lcfClientSuggestions');
+    if(box)box.hidden=true;if(input)input.setAttribute('aria-expanded','false');
   }
   function hideGuarantorSuggestions() {
     const input = document.getElementById('lcGuarantor'), box = document.getElementById('lcGuarantorSuggestions');
@@ -19009,9 +19043,16 @@ window.__seasonalFinalHotfixV5=true;
       #legalClients .lc-status.lc-error{color:#a22929}
       #legalClients .lc-empty{text-align:center!important;color:#6b7780;padding:24px!important}
       #legalClients .lc-count{font-weight:800;color:#20495b;margin:8px 0}
+      #legalClients .lc-export-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:10px;border:1px solid #dbe3e8;border-radius:10px;background:#fbfdfe}
+      #legalClients .lc-export-toolbar button{padding:8px 11px;border:1px solid #bdcbd2;border-radius:8px;background:#fff;color:#153c4b;cursor:pointer;font-weight:700}
+      #legalClients .lc-export-toolbar button:hover{background:#eef6f8}
+      #legalClients .lc-export-toolbar .lc-print{background:#334155;color:#fff;border-color:#334155}
+      #legalClients .lc-export-toolbar .lc-pdf{background:#b42318;color:#fff;border-color:#b42318}
+      #legalClients .lc-export-toolbar .lc-whatsapp{background:#128c7e;color:#fff;border-color:#128c7e}
+      #legalClients .lc-export-toolbar .lc-excel{background:#15803d;color:#fff;border-color:#15803d}
       #legalClients .lc-muted{color:#697681;font-size:12px}
       @media(max-width:650px){#legalClients .lc-table{min-width:850px}#legalClients .lc-head{align-items:flex-start}}
-      @media print{#legalClients .lc-tabs,#legalClients .lc-filters,#legalClients .lc-form,#legalClients .lc-row-actions{display:none!important}#legalClients .lc-table-wrap{overflow:visible;border:0}#legalClients .lc-table{min-width:0;font-size:10px}#legalClients .lc-table th{position:static}}
+      @media print{#legalClients .lc-tabs,#legalClients .lc-filters,#legalClients .lc-form,#legalClients .lc-row-actions,#legalClients .lc-export-toolbar{display:none!important}#legalClients .lc-table-wrap{overflow:visible;border:0}#legalClients .lc-table{min-width:0;font-size:10px}#legalClients .lc-table th{position:static}}
     `;
     document.head.appendChild(s);
   }
@@ -19059,7 +19100,7 @@ window.__seasonalFinalHotfixV5=true;
       </div>
       <div id="lcStatus" class="lc-status" role="status" aria-live="polite"></div>
       <div class="lc-filters">
-        <div class="lc-field"><label for="lcfClient">العميل</label><input id="lcfClient" list="lcfClientList" placeholder="اسم العميل"><datalist id="lcfClientList"></datalist></div>
+        <div class="lc-field"><label for="lcfClient">العميل</label><div class="lc-client-picker"><input id="lcfClient" autocomplete="off" placeholder="ابحث بأي جزء من اسم العميل" aria-autocomplete="list" aria-controls="lcfClientSuggestions" aria-expanded="false"><div id="lcfClientSuggestions" class="lc-client-suggestions" role="listbox" aria-label="اقتراحات أسماء العملاء للفلترة" hidden></div></div><datalist id="lcfClientList"></datalist></div>
         <div class="lc-field"><label for="lcfGuarantor">الضامن</label><input id="lcfGuarantor" list="lcfGuarantorList" placeholder="اسم الضامن"><datalist id="lcfGuarantorList"></datalist></div>
         <div class="lc-field"><label for="lcfLawyer">المحامي</label><input id="lcfLawyer" placeholder="اسم المحامي"></div>
         <div class="lc-field"><label for="lcfCase">رقم الجنحة</label><input id="lcfCase" placeholder="رقم الجنحة"></div>
@@ -19069,6 +19110,7 @@ window.__seasonalFinalHotfixV5=true;
         <div class="lc-field"><label for="lcfFrom">من تاريخ الإجراء</label><input id="lcfFrom" type="date"></div>
         <div class="lc-field"><label for="lcfTo">إلى تاريخ الإجراء</label><input id="lcfTo" type="date"></div>
       </div>
+      <div class="lc-export-toolbar" aria-label="خيارات الجدول"><button type="button" class="lc-print" id="lcPrintBtn">طباعة الجدول</button><button type="button" class="lc-pdf" id="lcPdfBtn">تحميل PDF</button><button type="button" class="lc-whatsapp" id="lcWhatsAppBtn">مشاركة واتساب</button><button type="button" class="lc-excel" id="lcExcelBtn">تصدير Excel</button></div>
       <div id="lcCount" class="lc-count">عدد السجلات: 0</div>
       <div class="lc-table-wrap"><table class="lc-table"><thead><tr><th>م</th><th>اسم العميل</th><th>اسم الضامن</th><th>نوع الجنحة</th><th>المحامي</th><th>رقم الجنحة</th><th>السنة</th><th>تاريخ الإجراء</th><th>المرفقات</th><th>الإجراءات</th></tr></thead><tbody id="lcRows"><tr><td colspan="10" class="lc-empty">جارٍ تحميل السجلات…</td></tr></tbody></table></div>`;
     main.insertBefore(section, main.querySelector('#settings'));
@@ -19085,7 +19127,7 @@ window.__seasonalFinalHotfixV5=true;
     addStyles(); bindUi(); fillSuggestions(); render();
   }
   function fillSuggestions() {
-    const clients = clientNames(), guarantors = guarantorNames();
+    const clients = clientNames(), guarantors = [...new Set(records.map(x=>clean(x.guarantor_name)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
     const setList = (id, vals) => { const el = document.getElementById(id); if (el) el.innerHTML = vals.map(x => `<option value="${esc(x)}"></option>`).join(''); };
     setList('lcClientList', clients); setList('lcfClientList', [...new Set([...clients, ...records.map(x=>x.client_name)])].sort((a,b)=>a.localeCompare(b,'ar')));
     setList('lcfGuarantorList', [...new Set([...guarantors, ...records.map(x=>x.guarantor_name).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'ar')));
@@ -19118,6 +19160,17 @@ window.__seasonalFinalHotfixV5=true;
       if(!clientInput.value.trim()&&linkedClient){clientInput.value=linkedClient;clientInput.dispatchEvent(new Event('change',{bubbles:true}));}
       hideGuarantorSuggestions();guarantorInput.focus();
     });
+    const filterClient=q('lcfClient'),filterClientSuggestions=q('lcfClientSuggestions');
+    filterClient.addEventListener('input',()=>{renderFilterClientSuggestions();render();});
+    filterClient.addEventListener('focus',renderFilterClientSuggestions);
+    filterClient.addEventListener('blur',()=>setTimeout(hideFilterClientSuggestions,140));
+    filterClient.addEventListener('keydown',event=>{if(event.key==='Escape')hideFilterClientSuggestions();else if(event.key==='ArrowDown'&&!filterClientSuggestions.hidden)filterClientSuggestions.querySelector('.lc-client-suggestion')?.focus();});
+    filterClientSuggestions.addEventListener('mousedown',event=>{if(event.target.closest('.lc-client-suggestion'))event.preventDefault();});
+    filterClientSuggestions.addEventListener('click',event=>{const option=event.target.closest('.lc-client-suggestion');if(!option)return;filterClient.value=option.dataset.clientName||option.textContent.trim();hideFilterClientSuggestions();render();filterClient.focus();});
+    q('lcPrintBtn').addEventListener('click',printLegalTable);
+    q('lcPdfBtn').addEventListener('click',downloadLegalPdf);
+    q('lcWhatsAppBtn').addEventListener('click',shareLegalWhatsApp);
+    q('lcExcelBtn').addEventListener('click',exportLegalExcel);
     q('lcCancelBtn').addEventListener('click', closeForm);
     q('lcSaveBtn').addEventListener('click', saveRecord);
     q('lcRefreshBtn').addEventListener('click', () => loadRecords(true));
@@ -19148,7 +19201,7 @@ window.__seasonalFinalHotfixV5=true;
         if(error) throw error;
         const batch=data||[]; all=all.concat(batch); if(batch.length<step) break; from+=step; if(from>=50000) break;
       }
-      records=all; guarantorPairsCache=null; fillSuggestions(); render(); status(showMessage?'تم تحديث السجلات.':'');
+      records=all; guarantorPairsCache=null; guarantorIndexBuilding=false; clientNamesCache=null; fillSuggestions(); render(); status(showMessage?'تم تحديث السجلات.':'');
     } catch(e) { console.error('legal cases load',e); status('تعذر تحميل السجلات: '+(e.message||'خطأ اتصال'),true); }
   }
   function subscribeRealtime() {
@@ -19172,6 +19225,36 @@ window.__seasonalFinalHotfixV5=true;
       const files=(Array.isArray(r.attachments)?r.attachments:[]).map(f=>`<button class="lc-file-link" type="button" data-action="download" data-id="${esc(r.id)}" data-file="${esc(f.id)}" title="تنزيل ${esc(f.original_name)}">${esc(labelOf(f.document_type))}: ${esc(f.original_name)}</button>`).join('')||'<span class="lc-muted">لا توجد مرفقات</span>';
       return `<tr><td>${i+1}</td><td><b>${esc(r.client_name)}</b></td><td>${esc(r.guarantor_name||'—')}</td><td>${esc(r.case_type||'—')}</td><td>${esc(r.lawyer_name)}</td><td>${esc(r.case_number)}</td><td>${esc(r.case_year)}</td><td>${esc(displayDate(r.action_date))}</td><td>${files}</td><td><div class="lc-row-actions"><button type="button" data-action="edit" data-id="${esc(r.id)}">تعديل</button><button type="button" data-action="delete" data-id="${esc(r.id)}">حذف</button><button type="button" data-action="share" data-id="${esc(r.id)}">واتساب</button></div></td></tr>`;
     }).join('');
+  }
+  function legalExportRows() {
+    return filteredRecords().map((r,i)=>({
+      'م':i+1,'اسم العميل':clean(r.client_name),'اسم الضامن':clean(r.guarantor_name)||'—','نوع الجنحة':clean(r.case_type)||'—',
+      'اسم المحامي':clean(r.lawyer_name),'رقم الجنحة':clean(r.case_number),'السنة':r.case_year||'','تاريخ الإجراء':displayDate(r.action_date)
+    }));
+  }
+  function legalExportTableHtml() {
+    const rows=legalExportRows();
+    return `<div dir="rtl" style="font-family:Arial,Tahoma,sans-serif;color:#111;padding:12px"><h2 style="text-align:center;margin:0 0 12px">جدول عملاء الشؤون القانونية</h2><p style="text-align:center;font-size:12px">عدد السجلات: ${rows.length}</p><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr>${Object.keys(rows[0]||{'م':'','اسم العميل':'','اسم الضامن':'','نوع الجنحة':'','اسم المحامي':'','رقم الجنحة':'','السنة':'','تاريخ الإجراء':''}).map(k=>`<th style="border:1px solid #333;padding:6px;background:#e8eef2">${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${Object.values(row).map(v=>`<td style="border:1px solid #555;padding:5px">${esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8" style="border:1px solid #555;padding:12px;text-align:center">لا توجد سجلات مطابقة للفلاتر</td></tr>'}</tbody></table></div>`;
+  }
+  function printLegalTable() {
+    const target=document.getElementById('legalClients'); if(!target)return;
+    const oldTitle=document.title; document.title='جدول عملاء الشؤون القانونية'; target.classList.add('print-target'); window.print(); target.classList.remove('print-target'); document.title=oldTitle;
+  }
+  async function downloadLegalPdf() {
+    const html=legalExportTableHtml();
+    if(typeof html2pdf==='undefined'){status('مكتبة PDF غير متاحة.',true);return;}
+    const holder=document.createElement('div'); holder.innerHTML=html; holder.style.position='fixed';holder.style.left='-100000px';holder.style.top='0';holder.style.width='1100px';document.body.appendChild(holder);
+    try { await html2pdf().set({margin:8,filename:'جدول_عملاء_الشؤون_القانونية.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(holder).save(); status('تم تحميل ملف PDF.'); }
+    catch(e){status('تعذر إنشاء ملف PDF: '+(e.message||'خطأ غير معروف'),true);} finally {holder.remove();}
+  }
+  function exportLegalExcel() {
+    const rows=legalExportRows(); if(typeof XLSX==='undefined'){status('مكتبة Excel غير متاحة.',true);return;}
+    const sheet=XLSX.utils.json_to_sheet(rows),book=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book,sheet,'الشؤون القانونية'); XLSX.writeFile(book,'جدول_عملاء_الشؤون_القانونية.xlsx'); status('تم تصدير ملف Excel.');
+  }
+  function shareLegalWhatsApp() {
+    const rows=legalExportRows(); if(!rows.length){status('لا توجد سجلات مطابقة للمشاركة.',true);return;}
+    const text=['جدول عملاء الشؤون القانونية',`عدد السجلات: ${rows.length}`,...rows.slice(0,80).map(r=>`${r['م']}) العميل: ${r['اسم العميل']} | الضامن: ${r['اسم الضامن']} | الجنحة: ${r['نوع الجنحة']} | رقم: ${r['رقم الجنحة']} / ${r['السنة']}`)].join('\n')+(rows.length>80?'\n… تم عرض أول 80 سجلًا':'');
+    window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
   }
   function openForm(rec=null) {
     const q=id=>document.getElementById(id); editing=rec; picked=[]; removedPaths=new Set(); q('lcForm').hidden=false;
