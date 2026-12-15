@@ -19249,20 +19249,24 @@ window.__seasonalFinalHotfixV5=true;
   function legalExportTableHtml() {
     const rows=legalExportRows();
     const keys=Object.keys(rows[0]||{'م':'','اسم العميل':'','اسم الضامن':'','نوع الجنحة':'','اسم المحامي':'','رقم الجنحة':'','السنة':'','تاريخ الإجراء':'','المرفقات':''});
-    return `<div dir="rtl" style="font-family:Arial,sans-serif;color:#000;padding:0;width:100%"><h2 style="text-align:center;font-family:Arial,sans-serif;font-size:18px;font-weight:900;margin:0 0 6px;color:#000">جدول عملاء الشؤون القانونية</h2><table style="width:100%;border-collapse:collapse;table-layout:auto;font-family:Arial,sans-serif;font-size:17px;font-weight:900;color:#000"><thead style="display:table-header-group"><tr>${keys.map(k=>`<th style="border:1px solid #000;padding:5px 4px;background:#d9dde2;color:#000;font-size:18px;font-weight:900;white-space:normal">${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr style="break-inside:avoid;page-break-inside:avoid">${keys.map(k=>`<td style="border:1px solid #000;padding:5px 4px;color:#000;font-size:17px;font-weight:900;overflow-wrap:anywhere">${esc(row[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${keys.length}" style="border:1px solid #000;padding:12px;text-align:center">لا توجد سجلات مطابقة للفلاتر</td></tr>`}</tbody></table></div>`;
+    const widths={'م':'4%','اسم العميل':'18%','اسم الضامن':'17%','نوع الجنحة':'14%','اسم المحامي':'15%','رقم الجنحة':'9%','السنة':'7%','تاريخ الإجراء':'11%','المرفقات':'5%'};
+    const nowrap=new Set(['م','رقم الجنحة','السنة','تاريخ الإجراء','المرفقات']);
+    const colgroup=keys.map(k=>`<col style="width:${widths[k]||'10%'}">`).join('');
+    const head=keys.map(k=>`<th class="${nowrap.has(k)?'lc-nowrap':''}" style="border:1px solid #000;padding:5px 4px;background:#d9dde2;color:#000;font-size:18px;font-weight:900;white-space:${nowrap.has(k)?'nowrap':'normal'}">${esc(k)}</th>`).join('');
+    const body=rows.map(row=>`<tr style="break-inside:avoid;page-break-inside:avoid">${keys.map(k=>`<td class="${nowrap.has(k)?'lc-nowrap':''}" style="border:1px solid #000;padding:5px 4px;color:#000;font-size:17px;font-weight:900;white-space:${nowrap.has(k)?'nowrap':'normal'};overflow-wrap:normal;word-break:normal">${esc(row[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${keys.length}" style="border:1px solid #000;padding:12px;text-align:center">لا توجد سجلات مطابقة للفلاتر</td></tr>`;
+    return `<div dir="rtl" style="font-family:Arial,sans-serif;color:#000;padding:0;width:100%"><h2 style="text-align:center;font-family:Arial,sans-serif;font-size:18px;font-weight:900;margin:0 0 6px;color:#000">جدول عملاء الشؤون القانونية</h2><table style="width:100%;border-collapse:collapse;table-layout:fixed;font-family:Arial,sans-serif;font-size:17px;font-weight:900;color:#000"><colgroup>${colgroup}</colgroup><thead style="display:table-header-group"><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function printLegalTable() {
-    const printWindow=window.open('about:blank','_blank');
-    if(!printWindow){status('اسمح بفتح النوافذ المنبثقة ثم أعد المحاولة.',true);return;}
-    const style=`<style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif;direction:rtl}h1{text-align:center;font-size:18px;font-weight:900;margin:0 0 6px;color:#000}table{width:100%;border-collapse:collapse;table-layout:auto;font-family:Arial,sans-serif;font-size:17px;font-weight:900;color:#000}thead{display:table-header-group}th{background:#d9dde2;color:#000;font-size:18px;font-weight:900;border:1px solid #000;padding:5px 4px;white-space:normal}td{color:#000;font-size:17px;font-weight:900;border:1px solid #000;padding:5px 4px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}tr{break-inside:avoid;page-break-inside:avoid}</style>`;
-    printWindow.document.open();printWindow.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول عملاء الشؤون القانونية</title>${style}</head><body><h1>جدول عملاء الشؤون القانونية</h1>${legalExportTableHtml().replace(/^.*?<table/s,'<table').replace(/<\/div>\s*$/,'')}</body></html>`);printWindow.document.close();
-    printWindow.onload=()=>{printWindow.focus();setTimeout(()=>printWindow.print(),250);};
+    const frame=document.createElement('iframe'); frame.setAttribute('aria-hidden','true'); frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'; document.body.appendChild(frame);
+    const style=`<style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,sans-serif;direction:rtl}h1{text-align:center;font-size:18px;font-weight:900;margin:0 0 6px;color:#000}table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:Arial,sans-serif;font-size:17px;font-weight:900;color:#000}thead{display:table-header-group}th{background:#d9dde2;color:#000;font-size:18px;font-weight:900;border:1px solid #000;padding:5px 4px;white-space:normal}td{color:#000;font-size:17px;font-weight:900;border:1px solid #000;padding:5px 4px;white-space:normal;overflow-wrap:normal;word-break:normal;vertical-align:middle}.lc-nowrap{white-space:nowrap!important;overflow:visible}tr{break-inside:avoid;page-break-inside:avoid}</style>`;
+    const doc=frame.contentDocument; doc.open();doc.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول عملاء الشؤون القانونية</title>${style}</head><body>${legalExportTableHtml().replace(/<h2[^>]*>/,'<h1>').replace(/<\/h2>/,'</h1>')}</body></html>`);doc.close();
+    frame.onload=()=>{setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),1000);},250);};
   }
   async function createLegalPdfBlob() {
     const html=legalExportTableHtml();
     if(typeof html2pdf==='undefined') throw new Error('مكتبة PDF غير متاحة.');
-    const holder=document.createElement('div'); holder.innerHTML=html; holder.style.position='fixed';holder.style.left='-100000px';holder.style.top='0';holder.style.width='1100px';document.body.appendChild(holder);
-    try { return await html2pdf().set({margin:8,filename:'جدول_عملاء_الشؤون_القانونية.pdf',pagebreak:{mode:['css','legacy']},image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(holder).outputPdf('blob'); }
+    const holder=document.createElement('div'); holder.innerHTML=html; holder.style.position='fixed';holder.style.left='0';holder.style.top='0';holder.style.width='1100px';holder.style.minHeight='100px';holder.style.zIndex='-1000';holder.style.background='#fff';holder.style.color='#000';document.body.appendChild(holder);
+    try { await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); return await html2pdf().set({margin:8,filename:'جدول_عملاء_الشؤون_القانونية.pdf',pagebreak:{mode:['css','legacy']},image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(holder).outputPdf('blob'); }
     finally {holder.remove();}
   }
   async function downloadLegalPdf() {
@@ -19345,12 +19349,10 @@ window.__seasonalFinalHotfixV5=true;
   }
   async function downloadAttachment(rec,fileId) {
     const f=(rec.attachments||[]).find(x=>x.id===fileId); if(!f) return;
-    const preview=window.open('about:blank','_blank');
     try {
-      status('جارٍ فتح المرفق…'); const c=getClient(); const {data,error}=await c.storage.from(BUCKET).download(f.storage_path); if(error) throw error;
-      const isPdf=String(f.document_type||'').toLowerCase()==='pdf'||/\.pdf$/i.test(f.original_name||''); const blob=isPdf?new Blob([data],{type:'application/pdf'}):data; const url=URL.createObjectURL(blob); if(preview) preview.location.href=url; else window.open(url,'_blank','noopener');
-      setTimeout(()=>URL.revokeObjectURL(url),120000); status('تم فتح المرفق في نافذة جديدة.');
-    } catch(e) { if(preview)preview.close(); status('تعذر فتح المرفق: '+(e.message||''),true); }
+      status('جارٍ فتح المرفق…'); const c=getClient(); const signed=await c.storage.from(BUCKET).createSignedUrl(f.storage_path,300); if(signed.error||!signed.data?.signedUrl) throw signed.error||new Error('تعذر إنشاء رابط آمن للمرفق.');
+      const opened=window.open(signed.data.signedUrl,'_blank','noopener'); if(!opened) window.location.href=signed.data.signedUrl; status('تم فتح المرفق في نافذة جديدة.');
+    } catch(e) { status('تعذر فتح المرفق: '+(e.message||''),true); }
   }
   function shareText(rec) {
     const files=(rec.attachments||[]).map(f=>`• ${f.original_name} (${labelOf(f.document_type)})`).join('\n')||'لا توجد مرفقات';
